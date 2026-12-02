@@ -37,6 +37,7 @@ const toDraft = (role) => ({
   weeklySchedule: role.weeklySchedule || {},
   isTutor: Boolean(role.isTutor),
   isClassLeader: Boolean(role.isClassLeader),
+  isLeader: Boolean(role.isLeader),
 });
 
 /**
@@ -194,6 +195,30 @@ const RoleDetailsPanel = ({ role, onDirtyChange, className = "" }) => {
           <p className="text-xs text-amber-700">
             Belgi olinsa, biriktirilgan sinflar qolsa ham davomat huquqi
             darhol to'xtaydi.
+          </p>
+        </div>
+      </section>
+
+      {/* Rahbar roli — «Rahbarlar» chat guruhi va to'lov kuzatuvi uchun */}
+      <section>
+        <h3 className="mb-2 text-sm font-semibold text-gray-900">Rahbar roli</h3>
+
+        <div className="space-y-2 rounded-xl border border-gray-100 p-3.5">
+          <Field className="flex-row" htmlFor="roleIsLeader" label="Bu rol — rahbar roli">
+            <Switch
+              id="roleIsLeader"
+              checked={state.isLeader}
+              onChange={(v) => setField("isLeader", v)}
+            />
+          </Field>
+          <p className="text-xs text-gray-500">
+            Bu rol (asosiy yoki qo'shimcha) berilgan xodim mobil ilovadagi
+            «Rahbarlar» guruhiga o'zi qo'shiladi va to'lov kuzatuvida o'z
+            filialining rahbari bo'ladi. Sinf rahbari roli bu emas.
+          </p>
+          <p className="text-xs text-amber-700">
+            Belgi olinsa, xodim «Rahbarlar» guruhidan o'zi chiqadi (yozgan
+            xabarlari qoladi).
           </p>
         </div>
       </section>
