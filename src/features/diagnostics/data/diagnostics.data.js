@@ -64,12 +64,14 @@ export const SOURCE_LABELS = Object.fromEntries(
 
 /**
  * ⚠️ SERVER BILAN BIR XIL: `helpers/diagnosticBlueprint.helpers.js`
- * (`SKILLS`, `SKILL_LABELS`, `SKILL_LANGUAGES`). Qo'lda sinxron —
- * yangi ko'nikma qo'shilsa ikkalasini ham tahrirlang.
+ * (`SKILLS`, `SKILL_LABELS`). Qo'lda sinxron — yangi ko'nikma qo'shilsa
+ * ikkalasini ham tahrirlang.
  *
- * ⚠️ TANLOV FAQAT INGLIZ TILIDAGI GURUHDA ko'rinadi (`SKILL_LANGUAGES`).
- * Server ham shu shartni tekshiradi: panelda ko'rsatib qo'yib, serverda
- * rad etish "tanladim, lekin ishlamadi" degan holatni berardi.
+ * ⚠️ TANLOV HAR FANDA OCHIQ (2026-12-03). Ilgari u faqat ingliz tilidagi
+ * GURUHGA ko'rinardi va bu amalda xato edi: ingliz tili o'zbek
+ * guruhlariga ham fan sifatida o'qitiladi, ya'ni "Ingliz tili" tanlangan
+ * qatorda tanlov umuman chiqmasdi. Fan nomidan taxmin qilish ham yo'q —
+ * qaror odamga qoldiriladi.
  */
 export const BLUEPRINT_SKILLS = [
   {
@@ -93,17 +95,9 @@ export const SKILL_LABELS = Object.fromEntries(
   BLUEPRINT_SKILLS.map((item) => [item.value, item.label]),
 );
 
-/** Qaysi ko'nikma qaysi tilda ochiladi (serverdagi `SKILL_LANGUAGES`). */
-export const SKILL_LANGUAGES = { reading: ["en"], writing: ["en"] };
-
 /** Writing qatoridagi topshiriqlar chegarasi (serverdagi `MAX_WRITING_TASKS`). */
 export const MAX_WRITING_TASKS = 4;
 
-/** Ko'nikma shu tilda ochiqmi. */
-export const isSkillAllowed = (skill, language) => {
-  const allowed = SKILL_LANGUAGES[skill];
-  return !allowed || allowed.includes(language);
-};
 
 /**
  * MAVZU QAMROVI.

@@ -121,31 +121,6 @@ const TestBuilder = ({ classes = [], onBuild, isPending }) => {
   /** Reja AYNAN QAYSI TAQSIMOT uchun olingani — eskirganini bilish uchun. */
   const [planKey, setPlanKey] = useState(null);
 
-  /**
-   * READING VA WRITING FAQAT INGLIZ TILIDAGI GURUHDA.
-   *
-   * ⚠️ Til SINFDAN olinadi (`Class.language`), panelda tanlanmaydi:
-   * mavzular rejasi ham, kitoblar ham shu tilga bog'langan
-   * (`education.md` §13). Server AYNI shartni qayta tekshiradi —
-   * bu yerdagi ustun faqat ko'rsatish uchun.
-   */
-  const selectedClass = classes.find((item) => item.id === classId) || null;
-  const allowSkills = selectedClass?.language === "en";
-
-  /**
-   * ⚠️ SINF O'ZGARSA KO'NIKMA TOZALANADI: ingliz guruhida "reading"
-   * tanlab, keyin o'zbek guruhiga o'tgan odam ko'rinmaydigan tanlov
-   * bilan qolib, serverdan tushunarsiz xato olardi.
-   */
-  const handleClassChange = (nextId) => {
-    setClassId(nextId);
-    const next = classes.find((item) => item.id === nextId) || null;
-    if (next?.language !== "en") {
-      setRows((prev) =>
-        prev.map((row) => (row.skill === "general" ? row : { ...row, skill: "general" })),
-      );
-    }
-  };
 
   /**
    * ⚠️ TAQSIMOT O'ZGARSA REJA ESKIRADI. Usiz admin "Tekshirish" ni
@@ -296,7 +271,7 @@ const TestBuilder = ({ classes = [], onBuild, isPending }) => {
             </span>
             <select
               value={classId}
-              onChange={(e) => handleClassChange(e.target.value)}
+              onChange={(e) => setClassId(e.target.value)}
               className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm outline-none focus:border-primary"
             >
               <option value="">Sinfni tanlang</option>
@@ -369,7 +344,6 @@ const TestBuilder = ({ classes = [], onBuild, isPending }) => {
         </div>
 
         <TestBlueprintTable
-          allowSkills={allowSkills}
           rows={rows}
           subjects={subjects}
           planByIndex={planByIndex}

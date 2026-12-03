@@ -43,14 +43,6 @@ const TestBlueprintTable = ({
   subjects = [],
   planByIndex = null,
   disabled = false,
-  /**
-   * ⚠️ KO'NIKMA USTUNI FAQAT INGLIZ TILIDAGI GURUHDA ko'rinadi: reading
-   * va writing boshqa tillar uchun hali kelishilmagan va server ham
-   * ularni rad etadi (`diagnosticTest.service.js` → `assertSkillLanguage`).
-   * Ustunni har doim ko'rsatib qo'yib, serverda rad etish "tanladim,
-   * lekin ishlamadi" degan holatni berardi.
-   */
-  allowSkills = false,
   onChange,
   onRemove,
   onAdd,
@@ -72,7 +64,15 @@ const TestBlueprintTable = ({
           columns={[
             "Fan",
             "Sinf (baza)",
-            ...(allowSkills ? ["Ko'nikma"] : []),
+            /**
+             * ⚠️ KO'NIKMA USTUNI HAR DOIM KO'RINADI (2026-12-03): ilgari u
+             * faqat `Class.language === "en"` bo'lganda chiqardi va bu
+             * amalda XATO edi — ingliz tili O'ZBEK guruhlariga ham fan
+             * sifatida o'qitiladi, ya'ni "Ingliz tili" tanlangan qatorda
+             * tanlov umuman ko'rinmasdi. Fan nomidan taxmin qilish ham
+             * yo'q (§10 moslash doktrinasi) — qaror odamga qoldiriladi.
+             */
+            "Ko'nikma",
             "Savollar manbasi",
             "Mavzular",
             ...BLUEPRINT_LEVELS.map((lvl) => ({ label: lvl.label, align: "center" })),
@@ -121,8 +121,7 @@ const TestBlueprintTable = ({
                   </select>
                 </Td>
 
-                {allowSkills && (
-                  <Td nowrap={false} className="min-w-[150px]">
+                <Td nowrap={false} className="min-w-[150px]">
                     <select
                       disabled={disabled}
                       value={row.skill || "general"}
@@ -147,8 +146,7 @@ const TestBlueprintTable = ({
                         Writing qatorida ko'pi bilan {MAX_WRITING_TASKS} topshiriq
                       </span>
                     )}
-                  </Td>
-                )}
+                </Td>
 
                 <Td className="min-w-[140px]">
                   <select
