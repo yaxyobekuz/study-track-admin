@@ -574,9 +574,11 @@ export const BOOK_STATUS_BADGE = {
 /** Manba turining rangi: kitob — asosiy manba, test — qo'shimcha. */
 export const BOOK_KIND_BADGE = {
   book: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-  test: "bg-amber-50 text-amber-700 ring-amber-200",
   reading: "bg-sky-50 text-sky-700 ring-sky-200",
   writing: "bg-violet-50 text-violet-700 ring-violet-200",
+  // ⚠️ ESKI TUR: `test` 2026-12-03 da `book` ga birlashtirildi, lekin
+  // eskirgan ekranda qolgan qator rangsiz chiqmasin.
+  test: "bg-indigo-50 text-indigo-700 ring-indigo-200",
 };
 
 /**
@@ -587,10 +589,12 @@ export const BOOK_KIND_BADGE = {
  * uchun oynada ham u birinchi turadi.
  */
 export const BOOK_KIND_HINTS = {
-  book: "Darslik yoki qo'llanma — mavzuni tushuntiradi. Bilim savollarida BIRINCHI shundan foydalaniladi",
-  test: "Tayyor savollar to'plami (o'tgan yillar testi). Mavzuga kitobdan parcha topilmasa shundan olinadi",
+  book:
+    "Darslik, qo'llanma yoki tayyor savollar to'plami — farqi yo'q, " +
+    "AI matnni o'zi ajratadi va savollarni shundan tuzadi",
   reading: "O'qish matnlari to'plami. Reading testida BIRINCHI shundan foydalaniladi",
   writing: "Yozma ish topshiriqlari va namunalari. Writing testida BIRINCHI shundan foydalaniladi",
+  test: "Kitob bilan bir xil ishlatiladi (eski tur)",
 };
 
 /** Ro'yxat filtrlari — "hammasi" tanlovi bilan. */

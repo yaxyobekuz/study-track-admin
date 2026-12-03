@@ -75,6 +75,32 @@ const UploadContent = ({ close, isLoading, setIsLoading }) => {
 
   const set = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }));
 
+  /**
+   * ⚠️ READING / WRITING MANBASI FAQAT SHU BELGILI FANGA (amalda —
+   * ingliz tiliga). "Dasturlash va AI" ga o'qish matnlari to'plamini
+   * yuklash ma'nosiz: undan hech qachon savol tuzilmaydi va fayl omborda
+   * o'lik yotardi. Server ham AYNI shartni tekshiradi — bu yerdagi
+   * filtr faqat ekranni toza tutadi.
+   */
+  const subject = subjects.find((item) => item.id === form.subjectId) || null;
+  const kinds = (meta?.kinds || []).filter(
+    (kind) => kind.key === "book" || subject?.skillTests,
+  );
+
+  /**
+   * ⚠️ FAN ALMASHSA TUR TOZALANADI: ingliz tiliga "Reading matnlari"
+   * tanlab, keyin fanni almashtirgan odam KO'RINMAYDIGAN tanlov bilan
+   * qolib, serverdan xato olardi.
+   */
+  const pickSubject = (value) => {
+    const next = subjects.find((item) => item.id === value) || null;
+    setForm((prev) => ({
+      ...prev,
+      subjectId: value,
+      kind: next?.skillTests ? prev.kind : "book",
+    }));
+  };
+
   const maxMb = meta?.maxFileMb ?? 300;
   const accept = useMemo(
     () =>
@@ -144,7 +170,7 @@ const UploadContent = ({ close, isLoading, setIsLoading }) => {
         label="Fan"
         required
         value={form.subjectId}
-        onChange={set("subjectId")}
+        onChange={pickSubject}
         options={subjects.map((subject) => ({
           value: subject.id,
           label: subject.name,
@@ -157,10 +183,9 @@ const UploadContent = ({ close, isLoading, setIsLoading }) => {
           label="Manba turi"
           value={form.kind}
           onChange={set("kind")}
-          options={(meta?.kinds || []).map((kind) => ({
-            value: kind.key,
-            label: kind.label,
-          }))}
+          options={kinds.map((kind) => ({ value: kind.key, label: kind.label }))}
+          // Bitta tanlov qolganda (til fani emas) tanlagich ortiqcha.
+          disabled={kinds.length < 2}
         />
         <SelectField
           label="O'quv tili"
