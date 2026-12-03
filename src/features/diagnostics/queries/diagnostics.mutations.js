@@ -7,6 +7,7 @@ import {
   diagnosticTestsAPI,
   diagnosticAttemptsAPI,
   diagnosticSettingsAPI,
+  diagnosticBooksAPI,
 } from "../api/diagnostics.api";
 
 // Keys
@@ -16,6 +17,7 @@ import {
   attemptKeys,
   analyticsKeys,
   settingsKeys,
+  bookKeys,
 } from "./diagnostics.queries";
 
 // ── SAVOLLAR BANKI ───────────────────────────
@@ -306,5 +308,51 @@ export const useUpdateDiagnosticSettings = () => {
       // Chegaralar o'zgardi — tahlil kesimlari qayta hisoblanadi.
       qc.invalidateQueries({ queryKey: analyticsKeys.all });
     },
+  });
+};
+
+// ── KITOB VA TEST MANBALARI ──────────────────
+
+/**
+ * ⚠️ `questionKeys` HAM YANGILANADI: manba o'zgarishi savollar
+ * ro'yxatidagi "qaysi kitobdan" ustuniga ta'sir qiladi (o'chirilganda esa
+ * iz uziladi).
+ */
+const invalidateBooks = (qc) => {
+  qc.invalidateQueries({ queryKey: bookKeys.all });
+  qc.invalidateQueries({ queryKey: questionKeys.all });
+};
+
+export const useUploadBook = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ formData, onUploadProgress }) =>
+      diagnosticBooksAPI.upload(formData, { onUploadProgress }).then((r) => r.data),
+    onSuccess: () => invalidateBooks(qc),
+  });
+};
+
+export const useUpdateBook = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }) =>
+      diagnosticBooksAPI.update(id, data).then((r) => r.data),
+    onSuccess: () => invalidateBooks(qc),
+  });
+};
+
+export const useReprocessBook = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => diagnosticBooksAPI.reprocess(id).then((r) => r.data),
+    onSuccess: () => invalidateBooks(qc),
+  });
+};
+
+export const useDeleteBook = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => diagnosticBooksAPI.delete(id).then((r) => r.data),
+    onSuccess: () => invalidateBooks(qc),
   });
 };

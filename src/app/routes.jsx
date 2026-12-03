@@ -282,6 +282,7 @@ import DiagnosticTestReviewPage from "@/features/diagnostics/pages/TestReviewPag
 import DiagnosticsOverviewPage from "@/features/diagnostics/pages/OverviewPage";
 import DiagnosticQuestionsPage from "@/features/diagnostics/pages/QuestionsPage";
 import DiagnosticTestsPage from "@/features/diagnostics/pages/TestsPage";
+import DiagnosticBooksPage from "@/features/diagnostics/pages/BooksPage";
 import DiagnosticAttemptsPage from "@/features/diagnostics/pages/AttemptsPage";
 import DiagnosticAttemptDetailPage from "@/features/diagnostics/pages/AttemptDetailPage";
 import DiagnosticClassesPage from "@/features/diagnostics/pages/ClassesPage";
@@ -922,6 +923,9 @@ const Routes = () => {
               path="/diagnostics/questions"
               element={<DiagnosticQuestionsPage />}
             />
+            {/* KITOB VA TEST MANBALARI — AI savol yozganda birinchi
+                manba (serverda `.claude/rules/education.md` §16). */}
+            <Route path="/diagnostics/books" element={<DiagnosticBooksPage />} />
             <Route path="/diagnostics/tests" element={<DiagnosticTestsPage />} />
             <Route path="/diagnostics/classes" element={<DiagnosticClassesPage />} />
             <Route path="/diagnostics/subjects" element={<DiagnosticSubjectsPage />} />

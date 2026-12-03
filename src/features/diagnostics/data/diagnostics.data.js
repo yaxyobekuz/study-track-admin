@@ -366,6 +366,17 @@ export const DIAGNOSTIC_TABS = [
     exact: false,
   },
   {
+    // ⚠️ "Savollar bazasi" dan KEYIN: ikkalasi ham savol QAYERDAN
+    // kelishini boshqaradi — biri savolning o'zi, ikkinchisi AI uchun
+    // manba. Ro'yxatni ko'rish `diagnostics.view` bilan, yuklash va
+    // o'chirish esa `diagnostics.books` bilan (sahifa ichida).
+    to: "/diagnostics/books",
+    label: "Kitoblar",
+    title: "Kitob va test manbalari",
+    can: "diagnostics.view",
+    exact: false,
+  },
+  {
     to: "/diagnostics/tests",
     label: "Testlar",
     title: "Diagnostika testlari",
@@ -503,3 +514,48 @@ export const defaultRange = () => {
   const iso = (d) => d.toISOString().slice(0, 10);
   return { from: iso(from), to: iso(to) };
 };
+
+// ── KITOB VA TEST MANBALARI ──────────────────
+
+/**
+ * MANBANING HOLATI — rangi.
+ *
+ * ⚠️ YORLIQ MATNLARI SERVERDAN KELADI (`GET /diagnostic-books/meta`):
+ * bu yerda faqat RANG turadi. Matnni ikki joyda yuritish `dates.md` dagi
+ * "nusxa ko'chirilgan massiv" tuzog'i bilan AYNI — yangi holat qo'shilsa,
+ * panel eskisini ko'rsatib qolardi.
+ */
+export const BOOK_STATUS_BADGE = {
+  pending: "bg-gray-50 text-gray-600 ring-gray-200",
+  processing: "bg-blue-50 text-blue-700 ring-blue-200",
+  ready: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  failed: "bg-rose-50 text-rose-700 ring-rose-200",
+};
+
+/** Manba turining rangi: kitob — asosiy manba, test — qo'shimcha. */
+export const BOOK_KIND_BADGE = {
+  book: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+  test: "bg-amber-50 text-amber-700 ring-amber-200",
+};
+
+/**
+ * MANBA TURINING IZOHI — oynada tanlov yonida ko'rsatiladi.
+ *
+ * ⚠️ TARTIB MA'NOLI: kitob BIRINCHI o'rinda ishlatiladi (serverdagi
+ * `subjectBookGrounding.service.js` — "avval kitob, keyin test"), shuning
+ * uchun oynada ham u birinchi turadi.
+ */
+export const BOOK_KIND_HINTS = {
+  book: "Darslik yoki qo'llanma — mavzuni tushuntiradi. AI savol yozishda BIRINCHI shundan foydalanadi",
+  test: "Tayyor savollar to'plami (o'tgan yillar testi). Mavzuga kitobdan parcha topilmasa shundan olinadi",
+};
+
+/** Ro'yxat filtrlari — "hammasi" tanlovi bilan. */
+export const BOOK_GRADE_OPTIONS = [
+  { value: "", label: "Barcha sinflar" },
+  { value: "none", label: "Sinf belgilanmagan" },
+  ...Array.from({ length: 11 }, (_, i) => ({
+    value: String(i + 1),
+    label: `${i + 1}-sinf`,
+  })),
+];

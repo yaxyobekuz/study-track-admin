@@ -11,6 +11,7 @@ import {
   diagnosticAttemptsAPI,
   diagnosticAnalyticsAPI,
   diagnosticSettingsAPI,
+  diagnosticBooksAPI,
 } from "../api/diagnostics.api";
 
 export const diagnosticsKeys = createQueryKeys("diagnostics");
@@ -339,6 +340,55 @@ export const settingsQueries = {
     queryOptions({
       queryKey: settingsKeys.all,
       queryFn: () => diagnosticSettingsAPI.get().then((r) => r.data.data),
+      staleTime: REFERENCE_STALE_TIME,
+    }),
+};
+
+// ── KITOB VA TEST MANBALARI ──────────────────
+
+export const bookKeys = {
+  all: [...diagnosticsKeys.all, "books"],
+  lists: () => [...bookKeys.all, "list"],
+  list: (params) => [...bookKeys.all, "list", params],
+  detail: (id) => [...bookKeys.all, "detail", id],
+  meta: () => [...bookKeys.all, "meta"],
+};
+
+export const bookQueries = {
+  list: (params = {}) =>
+    queryOptions({
+      queryKey: bookKeys.list(params),
+      queryFn: () => diagnosticBooksAPI.getAll(params).then((r) => r.data),
+      // Sahifalashda eski ro'yxat ekranda qoladi — jadval "sakramaydi".
+      placeholderData: keepPreviousData,
+      /**
+       * ⚠️ MATN FONDA O'QILADI (`pending` → `processing` → `ready`),
+       * ya'ni holat SERVERDA o'zgaradi va panelga hodisa kelmaydi. Shuning
+       * uchun navbatda turgan qator bo'lsa ro'yxat o'zini yangilaydi;
+       * hammasi tayyor bo'lsa so'rov TO'XTAYDI — bo'sh so'rovlarni
+       * cheksiz yuborish bekorga yuklama bo'lardi.
+       */
+      refetchInterval: (query) => {
+        const items = query.state.data?.data || [];
+        const busy = items.some((book) =>
+          ["pending", "processing"].includes(book.status),
+        );
+        return busy ? 5000 : false;
+      },
+    }),
+
+  detail: (id) =>
+    queryOptions({
+      queryKey: bookKeys.detail(id),
+      queryFn: () => diagnosticBooksAPI.getOne(id).then((r) => r.data.data),
+      enabled: Boolean(id),
+    }),
+
+  /** Turlar, tillar, formatlar va hajm chegarasi — yorliqlar SERVERDAN. */
+  meta: () =>
+    queryOptions({
+      queryKey: bookKeys.meta(),
+      queryFn: () => diagnosticBooksAPI.getMeta().then((r) => r.data.data),
       staleTime: REFERENCE_STALE_TIME,
     }),
 };

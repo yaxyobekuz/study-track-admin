@@ -236,3 +236,33 @@ export const diagnosticAiAPI = {
   tutor: (data) => http.post("/diagnostics/tutor", data),
   essayCoach: (text) => http.post("/diagnostics/essay-coach", { text }),
 };
+
+/**
+ * KITOB VA TEST MANBALARI — AI savol yozganda birinchi manba
+ * (`.claude/rules/education.md` §16).
+ *
+ * ⚠️ FAYLNI YUKLAB OLISH BU YERDA YO'Q va bu ataylab: server imzolangan
+ * havolaga YO'NALTIRADI (redirect), fayl esa 300 MB gacha bo'lishi
+ * mumkin — uni axios bilan buferga olish brauzer yorlig'ini muzlatib
+ * qo'yardi. Sahifa yo'lni to'g'ridan-to'g'ri ochadi.
+ */
+export const diagnosticBooksAPI = {
+  getAll: (params) => http.get("/diagnostic-books", { params: clean(params) }),
+  getMeta: () => http.get("/diagnostic-books/meta"),
+  getOne: (id, params) =>
+    http.get(`/diagnostic-books/${id}`, { params: clean(params) }),
+
+  // ⚠️ `multipart/form-data` sarlavhasi MAJBURIY — fayl sarlavhasidagi
+  // izoh (axios JSON sarlavhasi bilan `FormData` ni `{}` qilib yuboradi).
+  // ⚠️ `onUploadProgress`: 300 MB lik fayl bir necha daqiqa ketishi
+  // mumkin va foydalanuvchi "qotib qoldi" deb o'ylamasligi kerak.
+  upload: (formData, { onUploadProgress } = {}) =>
+    http.post("/diagnostic-books", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+      onUploadProgress,
+    }),
+
+  update: (id, data) => http.patch(`/diagnostic-books/${id}`, data),
+  reprocess: (id) => http.post(`/diagnostic-books/${id}/reprocess`),
+  delete: (id) => http.delete(`/diagnostic-books/${id}`),
+};
