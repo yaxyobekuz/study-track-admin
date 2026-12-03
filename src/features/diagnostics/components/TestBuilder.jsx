@@ -144,8 +144,26 @@ const TestBuilder = ({ classes = [], onBuild, isPending }) => {
 
   const setRow = useCallback(
     (index, patch) =>
-      setRows((prev) => prev.map((r, i) => (i === index ? { ...r, ...patch } : r))),
-    [],
+      setRows((prev) =>
+        prev.map((row, i) => {
+          if (i !== index) return row;
+          const next = { ...row, ...patch };
+
+          /**
+           * ⚠️ FAN ALMASHSA KO'NIKMA TOZALANADI: "Ingliz tili" qatorida
+           * reading tanlab, keyin fanni "Matematika" ga o'zgartirgan odam
+           * KO'RINMAYDIGAN tanlov bilan qolib, serverdan tushunarsiz xato
+           * olardi (reading faqat belgisi yoqilgan fanga — §17).
+           */
+          if (patch.subjectId !== undefined && next.skill && next.skill !== "general") {
+            const subject = subjects.find((item) => item.id === patch.subjectId);
+            if (!subject?.skillTests) next.skill = "general";
+          }
+
+          return next;
+        }),
+      ),
+    [subjects],
   );
 
   const planByIndex = useMemo(() => {

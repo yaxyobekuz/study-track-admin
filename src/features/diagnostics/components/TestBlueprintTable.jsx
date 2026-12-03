@@ -47,6 +47,9 @@ const TestBlueprintTable = ({
   onRemove,
   onAdd,
 }) => {
+  /** Katalogda reading/writing yoqilgan fan bormi (ustun shunga qarab chiziladi). */
+  const hasSkillSubject = subjects.some((subject) => subject.skillTests);
+
   const total = rows.reduce(
     (sum, row) =>
       sum + BLUEPRINT_LEVELS.reduce((n, lvl) => n + (+row[lvl.key] || 0), 0),
@@ -65,14 +68,19 @@ const TestBlueprintTable = ({
             "Fan",
             "Sinf (baza)",
             /**
-             * ⚠️ KO'NIKMA USTUNI HAR DOIM KO'RINADI (2026-12-03): ilgari u
-             * faqat `Class.language === "en"` bo'lganda chiqardi va bu
-             * amalda XATO edi — ingliz tili O'ZBEK guruhlariga ham fan
-             * sifatida o'qitiladi, ya'ni "Ingliz tili" tanlangan qatorda
-             * tanlov umuman ko'rinmasdi. Fan nomidan taxmin qilish ham
-             * yo'q (§10 moslash doktrinasi) — qaror odamga qoldiriladi.
+             * ⚠️ USTUN KATALOGDA SHUNDAY FAN BO'LSAGINA chiqadi,
+             * tanlangan qatorga qarab EMAS: aks holda fan almashganda
+             * ustun paydo bo'lib-yo'qolib, jadval "sakrab" turardi.
+             * Qatorning o'zida esa belgi yoqilmagan bo'lsa tanlov o'rniga
+             * "—" turadi.
+             *
+             * ⚠️ Belgi FANNING O'ZIDA (`Subject.skillTests`, odatda faqat
+             * ingliz tilida yoqiladi), fan NOMIDAN aniqlanmaydi (§10
+             * moslash doktrinasi) va `Class.language` dan ham olinmaydi —
+             * u guruh qaysi tilda o'qishini bildiradi, ingliz tili esa
+             * o'zbek guruhlariga ham o'qitiladi.
              */
-            "Ko'nikma",
+            ...(hasSkillSubject ? ["Ko'nikma"] : []),
             "Savollar manbasi",
             "Mavzular",
             ...BLUEPRINT_LEVELS.map((lvl) => ({ label: lvl.label, align: "center" })),
@@ -81,6 +89,9 @@ const TestBlueprintTable = ({
           ]}
         >
           {rows.map((row, index) => {
+            const rowSkillTests = Boolean(
+              subjects.find((subject) => subject.id === row.subjectId)?.skillTests,
+            );
             const rowTotal = BLUEPRINT_LEVELS.reduce(
               (n, lvl) => n + (+row[lvl.key] || 0),
               0,
@@ -121,6 +132,8 @@ const TestBlueprintTable = ({
                   </select>
                 </Td>
 
+                {hasSkillSubject &&
+                  (rowSkillTests ? (
                 <Td nowrap={false} className="min-w-[150px]">
                     <select
                       disabled={disabled}
@@ -147,6 +160,10 @@ const TestBlueprintTable = ({
                       </span>
                     )}
                 </Td>
+                  ) : (
+                    /* Bu fanga ochilmagan — reading/writing u yerda ma'nosiz. */
+                    <Td className="text-gray-300">—</Td>
+                  ))}
 
                 <Td className="min-w-[140px]">
                   <select
