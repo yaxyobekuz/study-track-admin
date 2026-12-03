@@ -248,7 +248,11 @@ export const diagnosticAiAPI = {
  */
 export const diagnosticBooksAPI = {
   getAll: (params) => http.get("/diagnostic-books", { params: clean(params) }),
-  getMeta: () => http.get("/diagnostic-books/meta"),
+  // ⚠️ `subjectId` berilsa SERVER turlarni shu fanga kesadi
+  // (reading/writing faqat belgisi yoqilgan fanda) — panel ikkinchi
+  // nusxa ro'yxat yuritmaydi.
+  getMeta: (params) =>
+    http.get("/diagnostic-books/meta", { params: clean(params) }),
   getOne: (id, params) =>
     http.get(`/diagnostic-books/${id}`, { params: clean(params) }),
 

@@ -351,7 +351,7 @@ export const bookKeys = {
   lists: () => [...bookKeys.all, "list"],
   list: (params) => [...bookKeys.all, "list", params],
   detail: (id) => [...bookKeys.all, "detail", id],
-  meta: () => [...bookKeys.all, "meta"],
+  meta: (subjectId) => [...bookKeys.all, "meta", subjectId ?? null],
 };
 
 export const bookQueries = {
@@ -384,11 +384,19 @@ export const bookQueries = {
       enabled: Boolean(id),
     }),
 
-  /** Turlar, tillar, formatlar va hajm chegarasi — yorliqlar SERVERDAN. */
-  meta: () =>
+  /**
+   * Turlar, tillar, formatlar va hajm chegarasi — yorliqlar SERVERDAN.
+   *
+   * ⚠️ `subjectId` berilsa turlar shu fanga KESILGAN holda keladi:
+   * reading/writing faqat "Reading / Writing testlari" yoqilgan fanda
+   * (amalda — ingliz tilida) chiqadi. Qaror serverda, panelda ikkinchi
+   * nusxa yo'q.
+   */
+  meta: (subjectId = null) =>
     queryOptions({
-      queryKey: bookKeys.meta(),
-      queryFn: () => diagnosticBooksAPI.getMeta().then((r) => r.data.data),
+      queryKey: bookKeys.meta(subjectId),
+      queryFn: () =>
+        diagnosticBooksAPI.getMeta({ subjectId }).then((r) => r.data.data),
       staleTime: REFERENCE_STALE_TIME,
     }),
 };

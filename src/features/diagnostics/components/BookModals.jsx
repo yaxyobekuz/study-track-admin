@@ -59,7 +59,6 @@ export const UploadBookModal = () => (
 
 const UploadContent = ({ close, isLoading, setIsLoading }) => {
   const { data: subjects = [] } = useSubjects();
-  const { data: meta } = useQuery(bookQueries.meta());
   const { mutate: uploadBook } = useUploadBook();
 
   const fileRef = useRef(null);
@@ -73,24 +72,23 @@ const UploadContent = ({ close, isLoading, setIsLoading }) => {
   const [file, setFile] = useState(null);
   const [progress, setProgress] = useState(0);
 
+  /**
+   * ⚠️ TURLAR RO'YXATI SERVERDAN, TANLANGAN FANGA KESILGAN holda keladi:
+   * reading/writing faqat "Reading / Writing testlari" yoqilgan fanda
+   * (amalda — ingliz tilida) chiqadi. Panelda ikkinchi nusxa yuritilsa,
+   * eskirgan ekran ortiqcha tanlovni ko'rsatib turardi.
+   */
+  const { data: meta } = useQuery(bookQueries.meta(form.subjectId || null));
+
   const set = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }));
 
-  /**
-   * ⚠️ READING / WRITING MANBASI FAQAT SHU BELGILI FANGA (amalda —
-   * ingliz tiliga). "Dasturlash va AI" ga o'qish matnlari to'plamini
-   * yuklash ma'nosiz: undan hech qachon savol tuzilmaydi va fayl omborda
-   * o'lik yotardi. Server ham AYNI shartni tekshiradi — bu yerdagi
-   * filtr faqat ekranni toza tutadi.
-   */
-  const subject = subjects.find((item) => item.id === form.subjectId) || null;
-  const kinds = (meta?.kinds || []).filter(
-    (kind) => kind.key === "book" || subject?.skillTests,
-  );
+  const kinds = meta?.kinds || [];
 
   /**
    * ⚠️ FAN ALMASHSA TUR TOZALANADI: ingliz tiliga "Reading matnlari"
    * tanlab, keyin fanni almashtirgan odam KO'RINMAYDIGAN tanlov bilan
-   * qolib, serverdan xato olardi.
+   * qolib, serverdan xato olardi. Ro'yxatning o'zi ham yangi fan uchun
+   * qayta so'raladi (`bookQueries.meta(subjectId)`).
    */
   const pickSubject = (value) => {
     const next = subjects.find((item) => item.id === value) || null;
