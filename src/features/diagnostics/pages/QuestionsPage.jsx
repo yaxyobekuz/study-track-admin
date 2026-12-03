@@ -70,6 +70,8 @@ import {
   QUESTION_LANGUAGES,
   QUESTION_LANGUAGE_LABELS,
   QUESTION_SORTS,
+  SKILL_LABELS,
+  BLUEPRINT_SKILLS,
   GRADES,
   gradeColor,
 } from "../data/diagnostics.data";
@@ -112,6 +114,7 @@ const QuestionsPage = () => {
     difficulty: "",
     grade: "",
     language: "",
+    skill: "",
     sort: "newest",
   });
 
@@ -127,6 +130,7 @@ const QuestionsPage = () => {
       difficulty: filters.difficulty,
       grade: filters.grade,
       language: filters.language,
+      skill: filters.skill,
       sort: filters.sort,
     }),
     [page, debouncedSearch, filters],
@@ -312,6 +316,22 @@ const QuestionsPage = () => {
                   })),
                 ]}
                 onChange={(value) => setFilter("language", value)}
+              />
+            </div>
+
+            <div className="w-[150px]">
+              <SelectField
+                name="skill"
+                label="Ko'nikma"
+                value={filters.skill}
+                options={[
+                  { value: "", label: "Barchasi" },
+                  ...BLUEPRINT_SKILLS.map((item) => ({
+                    value: item.value,
+                    label: item.label,
+                  })),
+                ]}
+                onChange={(value) => setFilter("skill", value)}
               />
             </div>
 
@@ -572,6 +592,17 @@ const QuestionsPage = () => {
                       <span className="mt-0.5 block text-xs text-gray-400">
                         {TYPE_LABELS[question.type] || question.type}
                         {question.topic?.name ? ` · ${question.topic.name}` : ""}
+                        {/* ⚠️ KO'NIKMA VA MANBA QATORDA KO'RINADI: reading
+                            savolining javobi matnda bo'ladi va uni matnsiz
+                            ko'rib "javobi yo'q" deb rad etib bo'lmaydi;
+                            "kitobdan yozilgan" degan iz esa modulning
+                            va'dasini tekshirishning yagona yo'li. */}
+                        {question.skill && question.skill !== "general"
+                          ? ` · ${SKILL_LABELS[question.skill] || question.skill}`
+                          : ""}
+                        {question.sourceBook?.title
+                          ? ` · 📘 ${question.sourceBook.title}`
+                          : ""}
                       </span>
                     </span>
                   </span>
@@ -797,6 +828,23 @@ const QuestionDetail = ({ question }) => {
           </span>
         </span>
       </div>
+
+      {/* ⚠️ READING MATNI SAVOL BILAN BIRGA KO'RSATILADI: moderator
+          savolni matnsiz ko'rib "javobi yo'q" deb rad etardi — javob
+          aynan matnda. Matn uzun bo'lsa o'z sohasida skroll bo'ladi. */}
+      {question.passage && (
+        <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3">
+          <p className="mb-1 text-xs font-medium text-sky-800">
+            Reading matni: {question.passage.title}
+            {question.passage.wordCount
+              ? ` · ${question.passage.wordCount} so'z`
+              : ""}
+          </p>
+          <p className="max-h-52 overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed text-gray-700">
+            {question.passage.text}
+          </p>
+        </div>
+      )}
 
       {options.length > 0 ? (
         <div className="grid gap-2 lg:grid-cols-2">

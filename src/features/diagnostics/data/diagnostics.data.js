@@ -60,6 +60,51 @@ export const SOURCE_LABELS = Object.fromEntries(
   BLUEPRINT_SOURCES.map((item) => [item.value, item.label]),
 );
 
+// ── KO'NIKMA (reading / writing) ─────────────
+
+/**
+ * ⚠️ SERVER BILAN BIR XIL: `helpers/diagnosticBlueprint.helpers.js`
+ * (`SKILLS`, `SKILL_LABELS`, `SKILL_LANGUAGES`). Qo'lda sinxron —
+ * yangi ko'nikma qo'shilsa ikkalasini ham tahrirlang.
+ *
+ * ⚠️ TANLOV FAQAT INGLIZ TILIDAGI GURUHDA ko'rinadi (`SKILL_LANGUAGES`).
+ * Server ham shu shartni tekshiradi: panelda ko'rsatib qo'yib, serverda
+ * rad etish "tanladim, lekin ishlamadi" degan holatni berardi.
+ */
+export const BLUEPRINT_SKILLS = [
+  {
+    value: "general",
+    label: "Bilim savollari",
+    hint: "Mavzu bo'yicha oddiy test savollari",
+  },
+  {
+    value: "reading",
+    label: "Reading",
+    hint: "Matn beriladi, savollarning javobi aynan o'sha matnda bo'ladi",
+  },
+  {
+    value: "writing",
+    label: "Writing",
+    hint: "Yozma topshiriq (insho, xat). Avtomat baholanmaydi — ballga kirmaydi",
+  },
+];
+
+export const SKILL_LABELS = Object.fromEntries(
+  BLUEPRINT_SKILLS.map((item) => [item.value, item.label]),
+);
+
+/** Qaysi ko'nikma qaysi tilda ochiladi (serverdagi `SKILL_LANGUAGES`). */
+export const SKILL_LANGUAGES = { reading: ["en"], writing: ["en"] };
+
+/** Writing qatoridagi topshiriqlar chegarasi (serverdagi `MAX_WRITING_TASKS`). */
+export const MAX_WRITING_TASKS = 4;
+
+/** Ko'nikma shu tilda ochiqmi. */
+export const isSkillAllowed = (skill, language) => {
+  const allowed = SKILL_LANGUAGES[skill];
+  return !allowed || allowed.includes(language);
+};
+
 /**
  * MAVZU QAMROVI.
  *
@@ -536,6 +581,8 @@ export const BOOK_STATUS_BADGE = {
 export const BOOK_KIND_BADGE = {
   book: "bg-indigo-50 text-indigo-700 ring-indigo-200",
   test: "bg-amber-50 text-amber-700 ring-amber-200",
+  reading: "bg-sky-50 text-sky-700 ring-sky-200",
+  writing: "bg-violet-50 text-violet-700 ring-violet-200",
 };
 
 /**
@@ -546,8 +593,10 @@ export const BOOK_KIND_BADGE = {
  * uchun oynada ham u birinchi turadi.
  */
 export const BOOK_KIND_HINTS = {
-  book: "Darslik yoki qo'llanma — mavzuni tushuntiradi. AI savol yozishda BIRINCHI shundan foydalanadi",
+  book: "Darslik yoki qo'llanma — mavzuni tushuntiradi. Bilim savollarida BIRINCHI shundan foydalaniladi",
   test: "Tayyor savollar to'plami (o'tgan yillar testi). Mavzuga kitobdan parcha topilmasa shundan olinadi",
+  reading: "O'qish matnlari to'plami. Reading testida BIRINCHI shundan foydalaniladi",
+  writing: "Yozma ish topshiriqlari va namunalari. Writing testida BIRINCHI shundan foydalaniladi",
 };
 
 /** Ro'yxat filtrlari — "hammasi" tanlovi bilan. */

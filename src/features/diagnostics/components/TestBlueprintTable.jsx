@@ -10,8 +10,10 @@ import Table, { Td, Tr } from "@/shared/components/ui/Table";
 import {
   GRADES,
   BLUEPRINT_SOURCES,
+  BLUEPRINT_SKILLS,
   BLUEPRINT_LEVELS,
   TOPIC_MODES,
+  MAX_WRITING_TASKS,
 } from "../data/diagnostics.data";
 
 // Utils
@@ -41,6 +43,14 @@ const TestBlueprintTable = ({
   subjects = [],
   planByIndex = null,
   disabled = false,
+  /**
+   * ⚠️ KO'NIKMA USTUNI FAQAT INGLIZ TILIDAGI GURUHDA ko'rinadi: reading
+   * va writing boshqa tillar uchun hali kelishilmagan va server ham
+   * ularni rad etadi (`diagnosticTest.service.js` → `assertSkillLanguage`).
+   * Ustunni har doim ko'rsatib qo'yib, serverda rad etish "tanladim,
+   * lekin ishlamadi" degan holatni berardi.
+   */
+  allowSkills = false,
   onChange,
   onRemove,
   onAdd,
@@ -62,6 +72,7 @@ const TestBlueprintTable = ({
           columns={[
             "Fan",
             "Sinf (baza)",
+            ...(allowSkills ? ["Ko'nikma"] : []),
             "Savollar manbasi",
             "Mavzular",
             ...BLUEPRINT_LEVELS.map((lvl) => ({ label: lvl.label, align: "center" })),
@@ -109,6 +120,35 @@ const TestBlueprintTable = ({
                     ))}
                   </select>
                 </Td>
+
+                {allowSkills && (
+                  <Td nowrap={false} className="min-w-[150px]">
+                    <select
+                      disabled={disabled}
+                      value={row.skill || "general"}
+                      onChange={(e) => onChange(index, { skill: e.target.value })}
+                      className={selectClass}
+                    >
+                      {BLUEPRINT_SKILLS.map((item) => (
+                        <option key={item.value} value={item.value}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+
+                    {/* Tanlovning ma'nosi darhol ko'rinadi: "reading" va
+                        "writing" o'quvchiga butunlay boshqa topshiriq beradi. */}
+                    <span className="mt-1 block text-[11px] leading-snug text-gray-500">
+                      {BLUEPRINT_SKILLS.find((item) => item.value === (row.skill || "general"))?.hint}
+                    </span>
+
+                    {row.skill === "writing" && rowTotal > MAX_WRITING_TASKS && (
+                      <span className="mt-1 block text-[11px] font-medium leading-snug text-rose-600">
+                        Writing qatorida ko'pi bilan {MAX_WRITING_TASKS} topshiriq
+                      </span>
+                    )}
+                  </Td>
+                )}
 
                 <Td className="min-w-[140px]">
                   <select
