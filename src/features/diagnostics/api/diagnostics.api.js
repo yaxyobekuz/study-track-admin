@@ -103,6 +103,11 @@ export const diagnosticTestsAPI = {
    * ⚠️ UCHALA REJIM BITTA YO'LDAN: `items` bitta element bo'lsa "bitta
    * savol", bir nechta bo'lsa "tanlanganlar", `all: true` bo'lsa hammasi.
    */
+  // ⚠️ FAQAT testga TUSHMAGAN o'quvchilarga tegadi: tayyor o'quvchining
+  // savollari qayta yozilmaydi (serverda ham AYNI shart).
+  retryStudents: (id, studentIds) =>
+    http.post(`/diagnostic-tests/${id}/students/retry`, { studentIds }),
+
   regenerateQuestions: (id, payload) =>
     http.post(`/diagnostic-tests/${id}/questions/regenerate`, payload),
 

@@ -152,6 +152,24 @@ export const useBuildStudentTest = () => {
  * ⚠️ Ko'rib chiqish ekrani DARHOL qayta o'qiladi: eskirgan ro'yxatdan
  * almashtirilgan savolni qayta almashtirish so'rovi ketardi.
  */
+/**
+ * TESTGA TUSHMAGAN O'QUVCHILARNI QAYTA TUZISH.
+ *
+ * ⚠️ `questionKeys` ham yangilanadi: qayta tuzishda AI yangi savol
+ * yozishi mumkin va u bankka tushadi.
+ */
+export const useRetryTestStudents = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, studentIds }) =>
+      diagnosticTestsAPI.retryStudents(id, studentIds).then((r) => r.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: testKeys.all });
+      qc.invalidateQueries({ queryKey: questionKeys.all });
+    },
+  });
+};
+
 export const useRegenerateTestQuestions = () => {
   const qc = useQueryClient();
   return useMutation({

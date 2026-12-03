@@ -52,7 +52,11 @@ const TestBlueprintTable = ({
 
   const total = rows.reduce(
     (sum, row) =>
-      sum + BLUEPRINT_LEVELS.reduce((n, lvl) => n + (+row[lvl.key] || 0), 0),
+      sum +
+      [...BLUEPRINT_LEVELS, ...BLUEPRINT_SKILLS].reduce(
+        (n, column) => n + (+row[column.key] || 0),
+        0,
+      ),
     0,
   );
 
@@ -67,23 +71,24 @@ const TestBlueprintTable = ({
           columns={[
             "Fan",
             "Sinf (baza)",
-            /**
-             * ⚠️ USTUN KATALOGDA SHUNDAY FAN BO'LSAGINA chiqadi,
-             * tanlangan qatorga qarab EMAS: aks holda fan almashganda
-             * ustun paydo bo'lib-yo'qolib, jadval "sakrab" turardi.
-             * Qatorning o'zida esa belgi yoqilmagan bo'lsa tanlov o'rniga
-             * "—" turadi.
-             *
-             * ⚠️ Belgi FANNING O'ZIDA (`Subject.skillTests`, odatda faqat
-             * ingliz tilida yoqiladi), fan NOMIDAN aniqlanmaydi (§10
-             * moslash doktrinasi) va `Class.language` dan ham olinmaydi —
-             * u guruh qaysi tilda o'qishini bildiradi, ingliz tili esa
-             * o'zbek guruhlariga ham o'qitiladi.
-             */
-            ...(hasSkillSubject ? ["Ko'nikma"] : []),
             "Savollar manbasi",
             "Mavzular",
             ...BLUEPRINT_LEVELS.map((lvl) => ({ label: lvl.label, align: "center" })),
+            /**
+             * ⚠️ READING/WRITING — KO'NIKMA TANLOVI EMAS, SON: admin
+             * bitta qatorda "5 oson, 10 o'rta, 4 reading" deb yozadi.
+             * Avvalgi "ko'nikma" tanlagichi bitta fanga bilim savoli ham,
+             * reading ham kerak bo'lganda ikki-uch qator qo'shishga majbur
+             * qilardi.
+             *
+             * ⚠️ USTUNLAR KATALOGDA SHUNDAY FAN BO'LSAGINA chiqadi
+             * (`Subject.skillTests`, amalda — ingliz tili), qatorda esa
+             * belgisi yo'q fanga "—" turadi: tanlangan qatorga qarab
+             * ko'rsatilsa, jadval fan almashganda "sakrab" turardi.
+             */
+            ...(hasSkillSubject
+              ? BLUEPRINT_SKILLS.map((item) => ({ label: item.label, align: "center" }))
+              : []),
             { label: "Jami", align: "center" },
             { label: "", align: "right" },
           ]}
@@ -92,8 +97,10 @@ const TestBlueprintTable = ({
             const rowSkillTests = Boolean(
               subjects.find((subject) => subject.id === row.subjectId)?.skillTests,
             );
-            const rowTotal = BLUEPRINT_LEVELS.reduce(
-              (n, lvl) => n + (+row[lvl.key] || 0),
+            // ⚠️ JAMIGA reading/writing HAM kiradi: ular ham testdagi
+            // savol (yozma topshiriq ham o'quvchidan vaqt oladi).
+            const rowTotal = [...BLUEPRINT_LEVELS, ...BLUEPRINT_SKILLS].reduce(
+              (n, column) => n + (+row[column.key] || 0),
               0,
             );
             const plan = planByIndex?.get(index) ?? null;
@@ -131,39 +138,6 @@ const TestBlueprintTable = ({
                     ))}
                   </select>
                 </Td>
-
-                {hasSkillSubject &&
-                  (rowSkillTests ? (
-                <Td nowrap={false} className="min-w-[150px]">
-                    <select
-                      disabled={disabled}
-                      value={row.skill || "general"}
-                      onChange={(e) => onChange(index, { skill: e.target.value })}
-                      className={selectClass}
-                    >
-                      {BLUEPRINT_SKILLS.map((item) => (
-                        <option key={item.value} value={item.value}>
-                          {item.label}
-                        </option>
-                      ))}
-                    </select>
-
-                    {/* Tanlovning ma'nosi darhol ko'rinadi: "reading" va
-                        "writing" o'quvchiga butunlay boshqa topshiriq beradi. */}
-                    <span className="mt-1 block text-[11px] leading-snug text-gray-500">
-                      {BLUEPRINT_SKILLS.find((item) => item.value === (row.skill || "general"))?.hint}
-                    </span>
-
-                    {row.skill === "writing" && rowTotal > MAX_WRITING_TASKS && (
-                      <span className="mt-1 block text-[11px] font-medium leading-snug text-rose-600">
-                        Writing qatorida ko'pi bilan {MAX_WRITING_TASKS} topshiriq
-                      </span>
-                    )}
-                </Td>
-                  ) : (
-                    /* Bu fanga ochilmagan — reading/writing u yerda ma'nosiz. */
-                    <Td className="text-gray-300">—</Td>
-                  ))}
 
                 <Td className="min-w-[140px]">
                   <select
@@ -248,6 +222,26 @@ const TestBlueprintTable = ({
                     />
                   </Td>
                 ))}
+
+                {hasSkillSubject &&
+                  BLUEPRINT_SKILLS.map((item) => (
+                    <Td key={item.key} align="center">
+                      {rowSkillTests ? (
+                        <Input
+                          type="number"
+                          min={0}
+                          max={item.key === "writing" ? MAX_WRITING_TASKS : 100}
+                          disabled={disabled}
+                          value={row[item.key] ?? 0}
+                          onChange={(e) => onChange(index, { [item.key]: e.target.value })}
+                          className="mx-auto h-10 w-16 text-center"
+                        />
+                      ) : (
+                        /* Bu fanga reading/writing ochilmagan. */
+                        <span className="text-gray-300">—</span>
+                      )}
+                    </Td>
+                  ))}
 
                 <Td align="center" className="font-semibold tabular-nums">
                   {rowTotal}

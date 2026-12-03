@@ -60,14 +60,16 @@ const emptyRow = () => ({
   subjectId: "",
   grade: "",
   source: "bank",
-  // KO'NIKMA — sukut bo'yicha bilim savollari (`education.md` §17).
-  skill: "general",
   topicMode: "current",
   topicFrom: "",
   topicTo: "",
   easy: 0,
   medium: 0,
   hard: 0,
+  // KO'NIKMA SONLARI — tanlov emas, son (`education.md` §17). Faqat
+  // "Reading / Writing testlari" yoqilgan fanda ko'rsatiladi.
+  reading: 0,
+  writing: 0,
 });
 
 /** Serverga ketadigan shakl — panel hech qanday chegarani hisoblamaydi. */
@@ -75,13 +77,14 @@ const toPayloadRow = (row) => ({
   subjectId: row.subjectId,
   grade: row.grade ? Number(row.grade) : null,
   source: row.source,
-  skill: row.skill || "general",
   topicMode: row.topicMode,
   topicFrom: row.topicMode === "range" ? Number(row.topicFrom) || null : null,
   topicTo: row.topicMode === "range" ? Number(row.topicTo) || null : null,
   easy: Number(row.easy) || 0,
   medium: Number(row.medium) || 0,
   hard: Number(row.hard) || 0,
+  reading: Number(row.reading) || 0,
+  writing: Number(row.writing) || 0,
 });
 
 const TestBuilder = ({ classes = [], onBuild, isPending }) => {
@@ -150,14 +153,18 @@ const TestBuilder = ({ classes = [], onBuild, isPending }) => {
           const next = { ...row, ...patch };
 
           /**
-           * ⚠️ FAN ALMASHSA KO'NIKMA TOZALANADI: "Ingliz tili" qatorida
-           * reading tanlab, keyin fanni "Matematika" ga o'zgartirgan odam
-           * KO'RINMAYDIGAN tanlov bilan qolib, serverdan tushunarsiz xato
-           * olardi (reading faqat belgisi yoqilgan fanga — §17).
+           * ⚠️ FAN ALMASHSA READING/WRITING SONI TOZALANADI: "Ingliz
+           * tili" qatorida 4 ta reading yozib, keyin fanni "Matematika"
+           * ga o'zgartirgan odam KO'RINMAYDIGAN son bilan qolib,
+           * serverdan tushunarsiz xato olardi (ular faqat belgisi
+           * yoqilgan fanga — §17).
            */
-          if (patch.subjectId !== undefined && next.skill && next.skill !== "general") {
+          if (patch.subjectId !== undefined) {
             const subject = subjects.find((item) => item.id === patch.subjectId);
-            if (!subject?.skillTests) next.skill = "general";
+            if (!subject?.skillTests) {
+              next.reading = 0;
+              next.writing = 0;
+            }
           }
 
           return next;

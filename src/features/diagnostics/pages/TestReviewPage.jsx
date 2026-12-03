@@ -20,6 +20,7 @@ import usePermissions from "@/shared/hooks/usePermissions";
 import { testQueries } from "../queries/diagnostics.queries";
 import {
   useRegenerateTestQuestions,
+  useRetryTestStudents,
   useApproveTest,
   useRejectTest,
 } from "../queries/diagnostics.mutations";
@@ -71,6 +72,39 @@ const TestReviewPage = () => {
 
   const { mutate: regenerate, isPending: isRegenerating } =
     useRegenerateTestQuestions();
+
+  /**
+   * TESTGA TUSHMAGAN O'QUVCHINI QAYTA TUZISH.
+   *
+   * ⚠️ Shu yerda, QATORNING O'ZIDA: sababi yo'qolgandan keyin (mavzu
+   * biriktirildi, bankka savol qo'shildi, AI yoqildi) bolani testga
+   * qo'shishning yagona yo'li BUTUN testni qaytadan yaratish edi —
+   * qolgan bolalarning savollari ham almashib ketardi.
+   */
+  const { mutate: retryStudents, isPending: isRetrying } = useRetryTestStudents();
+
+  const [retryingId, setRetryingId] = useState(null);
+
+  const runRetry = (studentIds) => {
+    setRetryingId(studentIds.length === 1 ? studentIds[0] : "all");
+    retryStudents(
+      { id, studentIds },
+      {
+        onSuccess: (res) => {
+          if (res?.data?.fixed > 0) toast.success(res.message);
+          else toast.warning(res?.message || "Savollar baribir topilmadi", { duration: 8000 });
+          // ⚠️ Sabab OCHIQ aytiladi: "yana tushmadi" degan xabar sababsiz
+          // bo'lsa, admin nima qilishni bilmasdi.
+          for (const warning of res?.data?.warnings?.slice(0, 3) || []) {
+            toast.warning(warning, { duration: 8000 });
+          }
+        },
+        onError: (error) =>
+          toast.error(error.response?.data?.message || "Qayta tuzib bo'lmadi"),
+        onSettled: () => setRetryingId(null),
+      },
+    );
+  };
   const { mutate: approve, isPending: isApproving } = useApproveTest();
   const { mutate: reject, isPending: isRejecting } = useRejectTest();
 
@@ -377,6 +411,8 @@ const TestReviewPage = () => {
               onRegenerateOne={(questionId) =>
                 runRegenerate([{ studentId: row.studentId, questionId }])
               }
+              onRetry={() => runRetry([row.studentId])}
+              isRetrying={isRetrying && retryingId === row.studentId}
               editable={editable}
               busy={busy}
             />
@@ -426,6 +462,8 @@ const StudentBlock = ({
   keyOf,
   onToggleQuestion,
   onRegenerateOne,
+  onRetry,
+  isRetrying,
   editable,
   busy,
 }) => {
@@ -457,7 +495,32 @@ const StudentBlock = ({
           <p className="truncate font-medium text-gray-900">{row.fullName}</p>
 
           {failed ? (
-            <p className="mt-0.5 text-xs text-red-800">{row.reason}</p>
+            <span className="mt-0.5 flex flex-wrap items-center gap-2">
+              <span className="text-xs text-red-800">{row.reason}</span>
+
+              {/* ⚠️ TUGMA AYNAN SHU QATORDA: sabab yo'qolgandan keyin
+                  (mavzu biriktirildi, bankka savol qo'shildi) bolani
+                  testga qo'shish uchun butun testni qaytadan yaratish
+                  kerak bo'lardi — qolganlarning savollari ham almashib
+                  ketardi. */}
+              {editable && (
+                <button
+                  type="button"
+                  disabled={isRetrying || busy}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onRetry();
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-red-700 ring-1 ring-red-200 transition hover:bg-red-50 disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={cn("size-3.5", isRetrying && "animate-spin")}
+                    strokeWidth={1.75}
+                  />
+                  {isRetrying ? "Tuzilmoqda..." : "Qayta tuzish"}
+                </button>
+              )}
+            </span>
           ) : (
             <p className="mt-0.5 text-xs text-gray-600">
               {row.questionCount} savol

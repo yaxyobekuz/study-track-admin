@@ -75,16 +75,13 @@ export const SOURCE_LABELS = Object.fromEntries(
  */
 export const BLUEPRINT_SKILLS = [
   {
-    value: "general",
-    label: "Bilim savollari",
-    hint: "Mavzu bo'yicha oddiy test savollari",
-  },
-  {
+    key: "reading",
     value: "reading",
     label: "Reading",
     hint: "Matn beriladi, savollarning javobi aynan o'sha matnda bo'ladi",
   },
   {
+    key: "writing",
     value: "writing",
     label: "Writing",
     hint: "Yozma topshiriq (insho, xat). Avtomat baholanmaydi — ballga kirmaydi",
@@ -92,7 +89,7 @@ export const BLUEPRINT_SKILLS = [
 ];
 
 export const SKILL_LABELS = Object.fromEntries(
-  BLUEPRINT_SKILLS.map((item) => [item.value, item.label]),
+  [["general", "Bilim savollari"], ...BLUEPRINT_SKILLS.map((item) => [item.key, item.label])],
 );
 
 /** Writing qatoridagi topshiriqlar chegarasi (serverdagi `MAX_WRITING_TASKS`). */

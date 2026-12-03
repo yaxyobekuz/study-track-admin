@@ -326,8 +326,9 @@ const QuestionsPage = () => {
                 value={filters.skill}
                 options={[
                   { value: "", label: "Barchasi" },
+                  { value: "general", label: "Bilim savollari" },
                   ...BLUEPRINT_SKILLS.map((item) => ({
-                    value: item.value,
+                    value: item.key,
                     label: item.label,
                   })),
                 ]}
