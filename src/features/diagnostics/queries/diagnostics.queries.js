@@ -382,6 +382,14 @@ export const bookQueries = {
       queryKey: bookKeys.detail(id),
       queryFn: () => diagnosticBooksAPI.getOne(id).then((r) => r.data.data),
       enabled: Boolean(id),
+      /**
+       * ⚠️ OYNA HAM O'ZINI YANGILAYDI: skaner qilingan kitobni rasmdan o'qish
+       * bir necha daqiqa oladi va oyna "45 / 147 bet" ni ko'rsatadi.
+       * Yangilanmasa, ochiq oyna o'qish tugagach ham "O'qilmoqda" bo'lib
+       * turardi (ro'yxat bilan AYNI qoida).
+       */
+      refetchInterval: (query) =>
+        ["pending", "processing"].includes(query.state.data?.status) ? 5000 : false,
     }),
 
   /**

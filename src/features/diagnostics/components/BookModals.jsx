@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   BookOpen,
+  ScanText,
 } from "lucide-react";
 
 // Components
@@ -37,7 +38,11 @@ import {
 } from "../queries/diagnostics.mutations";
 
 // Data
-import { BOOK_KIND_HINTS, BOOK_GRADE_OPTIONS } from "../data/diagnostics.data";
+import {
+  BOOK_KIND_HINTS,
+  BOOK_GRADE_OPTIONS,
+  OCR_LOW_CONFIDENCE,
+} from "../data/diagnostics.data";
 
 /**
  * KITOB / TEST MANBASINI YUKLASH.
@@ -279,6 +284,8 @@ const UploadContent = ({ close, isLoading, setIsLoading }) => {
       <p className="text-xs text-gray-400">
         Yuklangandan keyin matn <b>fonda o'qiladi</b>. Holat ro'yxatda
         ko'rinadi: tayyor bo'lgach AI savol yozishda shu manbadan foydalanadi.
+        Skaner qilingan (rasmli) PDF ham qabul qilinadi — betlar rasmdan
+        tanilgani uchun u bir necha daqiqa oladi.
       </p>
 
       <div className="flex flex-col-reverse gap-3.5 xs:flex-row xs:justify-end">
@@ -412,6 +419,8 @@ const PreviewContent = ({ book }) => {
         <Stat label="Bo'laklar" value={detail.chunkCount || "—"} />
       </div>
 
+      <OcrNote detail={detail} />
+
       {detail.truncated && (
         <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
@@ -464,6 +473,54 @@ const PreviewContent = ({ book }) => {
         </p>
       )}
     </div>
+  );
+};
+
+/**
+ * SKANER QILINGAN BETLAR — rasmdan tanilgan matn haqida ochiq ma'lumot.
+ *
+ * ⚠️ JIM QOLMASLIGI KERAK: tanilgan matnda xato bo'lishi mumkin va AI
+ * undan savol yozadi. Ishonch past bo'lsa admin buni ko'rib, aniqroq
+ * skaner yoki matnli nusxa qidirishi kerak.
+ */
+const OcrNote = ({ detail }) => {
+  if (!detail.ocrTotal) return null;
+
+  if (detail.status === "processing") {
+    return (
+      <p className="flex gap-2 rounded-xl bg-blue-50 p-3 text-xs text-blue-800">
+        <ScanText className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+        Kitob skaner qilingan — betlar rasmdan tanilmoqda: {detail.ocrPages} /{" "}
+        {detail.ocrTotal} bet
+        {detail.ocrLanguageLabel ? ` (${detail.ocrLanguageLabel})` : ""}.
+      </p>
+    );
+  }
+
+  if (!detail.ocrPages) return null;
+  const low = detail.ocrConfidence != null && detail.ocrConfidence < OCR_LOW_CONFIDENCE;
+
+  return (
+    <p
+      className={cn(
+        "flex gap-2 rounded-xl p-3 text-xs",
+        low ? "bg-amber-50 text-amber-800" : "bg-gray-50 text-gray-700",
+      )}
+    >
+      {low ? (
+        <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+      ) : (
+        <ScanText className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+      )}
+      <span>
+        {detail.ocrPages} bet skaner qilingan — matni rasmdan tanildi
+        {detail.ocrLanguageLabel ? ` (${detail.ocrLanguageLabel.toLowerCase()} tili)` : ""}
+        {detail.ocrConfidence != null ? `, ishonch ${detail.ocrConfidence}%` : ""}.
+        {low
+          ? " Sifat past: tanilgan matnda xato ko'p bo'lishi mumkin — aniqroq skaner qilingan yoki matnli nusxasini yuklash tavsiya etiladi."
+          : " Quyidagi namunalarda matn to'g'ri o'qilganini tekshiring."}
+      </span>
+    </p>
   );
 };
 

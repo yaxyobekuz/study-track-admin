@@ -58,6 +58,7 @@ import {
   BOOK_STATUS_BADGE,
   BOOK_KIND_BADGE,
   BOOK_GRADE_OPTIONS,
+  OCR_LOW_CONFIDENCE,
 } from "../data/diagnostics.data";
 
 /**
@@ -272,8 +273,8 @@ const BooksPage = () => {
           <span>
             AI diagnostika savolini yozganda <b>avval shu yerdagi kitobdan</b>{" "}
             mavzuga mos parcha izlaydi va savolni aynan o'sha matndan tuzadi.
-            Mavzuga kitobdan parcha topilmasa — tayyor test manbasidan, u ham
-            bo'lmasa modelning umumiy bilimidan foydalaniladi.
+            Mavzuga kitobdan parcha topilmasa — modelning umumiy bilimidan
+            foydalaniladi. Skaner qilingan (rasmli) kitob ham o'qiladi.
           </span>
         </p>
 
@@ -376,6 +377,20 @@ const BooksPage = () => {
                           {book.fileFormat === "xlsx" ? "varaq" : "bet"}
                         </span>
                       ) : null}
+                      {/* Matn rasmdan tanilgan bo'lsa — bu ochiq aytiladi. */}
+                      {book.ocrPages > 0 && (
+                        <span
+                          className={`block text-xs ${
+                            book.ocrConfidence != null &&
+                            book.ocrConfidence < OCR_LOW_CONFIDENCE
+                              ? "text-amber-700"
+                              : "text-gray-500"
+                          }`}
+                        >
+                          {book.ocrPages} bet rasmdan
+                          {book.ocrConfidence != null && ` · ${book.ocrConfidence}%`}
+                        </span>
+                      )}
                     </>
                   ) : (
                     <span className="text-gray-400">—</span>
@@ -389,6 +404,12 @@ const BooksPage = () => {
                     )}
                     {book.statusLabel}
                   </Badge>
+                  {/* Skaner qilingan kitob: rasmdan o'qish jonli holati. */}
+                  {book.status === "processing" && book.ocrTotal > 0 && (
+                    <span className="mt-0.5 block whitespace-nowrap text-xs text-blue-700">
+                      rasmdan {book.ocrPages} / {book.ocrTotal} bet
+                    </span>
+                  )}
                   {book.truncated && (
                     <span className="mt-0.5 block text-xs text-amber-700">
                       matn qisman o'qildi

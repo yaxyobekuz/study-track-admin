@@ -568,6 +568,15 @@ export const BOOK_STATUS_BADGE = {
   failed: "bg-rose-50 text-rose-700 ring-rose-200",
 };
 
+/**
+ * SKANER QILINGAN KITOB — rasmdan tanilgan matnning ishonch chegarasi (%).
+ *
+ * ⚠️ Shundan past bo'lsa panel OCHIQ ogohlantiradi: tanilgan matnda xato
+ * ko'p bo'lishi mumkin va AI undan savol yozadi. Admin sifatliroq skaner
+ * yoki matnli nusxa qidirishi kerakligini bilishi shart — jim qolmasin.
+ */
+export const OCR_LOW_CONFIDENCE = 75;
+
 /** Manba turining rangi: kitob — asosiy manba, test — qo'shimcha. */
 export const BOOK_KIND_BADGE = {
   book: "bg-indigo-50 text-indigo-700 ring-indigo-200",
