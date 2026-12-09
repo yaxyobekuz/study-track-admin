@@ -35,6 +35,7 @@ import SelectField from "@/shared/components/ui/select/SelectField";
 import InputField from "@/shared/components/ui/input/InputField";
 import Can from "@/shared/components/guards/Can";
 import ConfirmPopover from "@/shared/components/ui/ConfirmPopover";
+import { showTestError } from "../helpers/testError.helpers";
 import { Badge } from "../components/ToneBadge";
 import TestBuilder from "../components/TestBuilder";
 import TestFormModal from "../components/TestFormModal";
@@ -256,10 +257,13 @@ const TestsPage = () => {
         // qidirib yurardi.
         if (data.id) navigate(`/diagnostics/tests/${data.id}/review`);
       },
-      onError: (err) =>
-        toast.error(err.response?.data?.message || "Test yaratilmadi", {
-          duration: 10000,
-        }),
+      /**
+       * ⚠️ SABAB HAM KO'RSATILADI (`showTestError`): server xatoga
+       * sabablar ro'yxatini qo'shib yuboradi va ilgari u shu yerda
+       * tashlab yuborilardi — ekranda faqat "mavzu oralig'ini
+       * kengaytiring" turar, haqiqiy sabab esa ko'rinmasdi.
+       */
+      onError: (err) => showTestError(toast, err, "Test yaratilmadi"),
     });
   };
 

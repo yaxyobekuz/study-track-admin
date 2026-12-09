@@ -4,6 +4,8 @@ import { useCallback, useMemo, useState } from "react";
 // Toast
 import { toast } from "sonner";
 
+import { showTestError } from "../helpers/testError.helpers";
+
 // Icons
 import { Loader2, Plus, ScanSearch, Users } from "lucide-react";
 
@@ -208,8 +210,9 @@ const TestBuilder = ({ classes = [], onBuild, isPending }) => {
           toast.warning("Taqsimotda tuzatilishi kerak joylar bor");
         }
       },
-      onError: (err) =>
-        toast.error(err.response?.data?.message || "Tekshirib bo'lmadi"),
+      // ⚠️ SABAB HAM CHIQADI ("Testni yaratish" bilan AYNI yo'l):
+      // tekshiruvda ham xatoning `details` i tashlab yuborilardi.
+      onError: (err) => showTestError(toast, err, "Tekshirib bo'lmadi"),
     };
 
     // ⚠️ IKKI YO'L, BITTA TUGMA: rejim bo'yicha boshqa endpoint, lekin
