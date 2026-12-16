@@ -289,6 +289,25 @@ export const toDateInputValue = (value) => {
 };
 
 /**
+ * KALENDAR KUNI maydoni (`@db.Date` — masalan tug'ilgan sana) → "2010-05-21".
+ *
+ * Server uni UTC yarim tuni bilan yuboradi ("2010-05-21T00:00:00.000Z").
+ * ⚠️ `toDateInputValue` ISHLATILMAYDI: u qiymatni INSTANT deb o'qib mahalliy
+ * ofsetga suradi — UTC dan orqadagi brauzerda tug'ilgan kun bir kun oldinga
+ * ko'chardi. Kun — matnning o'zi, taymzonasiz.
+ *
+ * Natija ham `<input type="date">` qiymati, ham `formatDateUz` kirishi
+ * (u "YYYY-MM-DD" ni mahalliy kun deb o'qiydi). Bo'sh/yaroqsiz → "".
+ *
+ * @param {string|null|undefined} value
+ * @returns {string}
+ */
+export const calendarDayValue = (value) => {
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(String(value ?? ""));
+  return match ? match[1] : "";
+};
+
+/**
  * Istalgan instant `<input type="datetime-local">` QIYMATI sifatida:
  * "2026-09-08T14:30".
  *

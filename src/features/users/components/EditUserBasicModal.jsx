@@ -21,12 +21,14 @@ import { useUpdateEnrollment } from "@/features/enrollment/queries/enrollment.mu
 // Queries & helpers
 import { enrollmentQueries } from "@/features/enrollment/queries/enrollment.queries";
 import { monthKeyToInputValue } from "@/shared/helpers/month.helpers";
+import { calendarDayValue, todayInputValue } from "@/shared/utils/date.utils";
 
 // Data
 import { genderOptions } from "../data/users.data";
 
 /**
- * Asosiy ma'lumot kartasining tahrirlash oynasi: ism, familiya, jins.
+ * Asosiy ma'lumot kartasining tahrirlash oynasi: ism, familiya, jins,
+ * tug'ilgan sana.
  *
  * O'QUVCHI uchun bunga qo'shimcha "boshlang'ich oy to'lovi" ham chiqadi va u
  * o'quvchining OCHIQ o'qish davriga yoziladi (yaratishdagi UserForm bilan bir xil
@@ -57,11 +59,21 @@ const Content = ({ close, isLoading, setIsLoading, ...user }) => {
   });
   const openPeriod = (enrollmentData?.items ?? []).find((p) => !p.endDate) ?? null;
 
-  const { firstName, lastName, gender, firstMonthKey, firstMonthAmount, setField } =
+  const {
+    firstName,
+    lastName,
+    gender,
+    birthDate,
+    firstMonthKey,
+    firstMonthAmount,
+    setField,
+  } =
     useObjectState({
       firstName: user.firstName ?? "",
       lastName: user.lastName ?? "",
       gender: user.gender ?? "",
+      // Kalendar kuni — instant emas (`calendarDayValue` izohiga qarang)
+      birthDate: calendarDayValue(user.birthDate),
       firstMonthKey: "",
       firstMonthAmount: "",
     });
@@ -105,7 +117,8 @@ const Content = ({ close, isLoading, setIsLoading, ...user }) => {
     updateUser(
       {
         id: user.id,
-        data: { firstName, lastName, gender: gender || null },
+        // Bo'sh sana — `null` (o'chirildi), server `parseBirthDate` bilan tekshiradi
+        data: { firstName, lastName, gender: gender || null, birthDate: birthDate || null },
       },
       {
         onSuccess: () => {
@@ -170,6 +183,16 @@ const Content = ({ close, isLoading, setIsLoading, ...user }) => {
         options={genderOptions}
         placeholder="Jinsni tanlang"
         onChange={(value) => setField("gender", value)}
+      />
+
+      {/* O'sha kuni bosh sahifada tabrik chiqadi va bot orqali yuboriladi */}
+      <InputField
+        type="date"
+        name="birthDate"
+        label="Tug'ilgan sana"
+        max={todayInputValue()}
+        value={birthDate}
+        onChange={(e) => setField("birthDate", e.target.value)}
       />
 
       {/* ── Boshlang'ich (birinchi oy) to'lovi — faqat o'quvchi + ochiq davr ── */}

@@ -25,7 +25,11 @@ import { useRoles } from "@/features/roles/queries/roles.queries";
 
 // Helpers & utils
 import { getRoleLabel } from "@/shared/helpers/role.helpers";
-import { formatDateUZ } from "@/shared/utils/date.utils";
+import {
+  calendarDayValue,
+  formatDateUZ,
+  formatDateUz,
+} from "@/shared/utils/date.utils";
 
 // Data
 import { getGenderLabel } from "../../data/users.data";
@@ -133,6 +137,8 @@ const StaffMainTab = ({ user }) => {
 
   const basicRows = [
     { label: "Jins", value: getGenderLabel(user.gender) },
+    // Kalendar kuni — instant emas: taymzona bilan siljimasin
+    { label: "Tug'ilgan sana", value: formatDateUz(calendarDayValue(user.birthDate)) },
     {
       label: "Holat",
       value: user.isArchived ? "Arxivlangan" : user.isActive ? "Faol" : "Nofaol",

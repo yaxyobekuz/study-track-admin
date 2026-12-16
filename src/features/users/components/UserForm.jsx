@@ -75,6 +75,8 @@ const UserForm = ({ defaultRole = "student" }) => {
     password: "",
     role: defaultRole,
     gender: "male",
+    // Tug'ilgan sana — ixtiyoriy; o'sha kuni bosh sahifada tabrik va bot xabari
+    birthDate: "",
     phone: "",
     parentPhone: "",
     classes: [],
@@ -134,6 +136,8 @@ const UserForm = ({ defaultRole = "student" }) => {
       firstName: state.firstName,
       lastName: state.lastName,
       gender: state.gender || null,
+      // Bo'sh qoldirilsa YUBORILMAYDI (sana keyin profildan qo'yiladi)
+      birthDate: state.birthDate || undefined,
       username: state.username,
       password: state.password,
       role: state.role,
@@ -229,6 +233,17 @@ const UserForm = ({ defaultRole = "student" }) => {
         options={genderOptions}
         placeholder="Jinsni tanlang"
         onChange={(v) => setField("gender", v)}
+      />
+
+      {/* Tug'ilgan sana — o'sha kuni bosh sahifada tabrik chiqadi va bot
+          orqali tabrik yuboriladi. Kelajak sanani server rad etadi. */}
+      <InputField
+        type="date"
+        name="birthDate"
+        label="Tug'ilgan sana"
+        max={todayInputValue()}
+        value={state.birthDate}
+        onChange={(e) => setField("birthDate", e.target.value)}
       />
 
       {state.role === "student" && (

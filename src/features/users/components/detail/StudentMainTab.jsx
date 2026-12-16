@@ -19,7 +19,11 @@ import useModal from "@/shared/hooks/useModal";
 import useCanManageUser from "../../hooks/useCanManageUser";
 
 // Utils
-import { formatDateUZ } from "@/shared/utils/date.utils";
+import {
+  calendarDayValue,
+  formatDateUZ,
+  formatDateUz,
+} from "@/shared/utils/date.utils";
 
 // Data
 import { getGenderLabel } from "../../data/users.data";
@@ -44,6 +48,8 @@ const StudentMainTab = ({ user }) => {
 
   const basicRows = [
     { label: "Jins", value: getGenderLabel(user.gender) },
+    // Kalendar kuni — instant emas: taymzona bilan siljimasin
+    { label: "Tug'ilgan sana", value: formatDateUz(calendarDayValue(user.birthDate)) },
     {
       label: "Holat",
       value: user.isArchived ? "Arxivlangan" : user.isActive ? "Faol" : "Nofaol",
