@@ -16,6 +16,7 @@ import Card from "@/shared/components/ui/Card";
 import Button from "@/shared/components/ui/button/Button";
 import InputField from "@/shared/components/ui/input/InputField";
 import MyWorkSection from "../components/MyWorkSection";
+import BirthdayGreetingCard from "@/features/birthday/components/BirthdayGreetingCard";
 
 const INITIAL_FORM = {
   firstName: "",
@@ -124,6 +125,9 @@ const ProfilePage = () => {
   return (
     <div className="space-y-4">
       <h1 className="page-title">Profil</h1>
+
+      {/* Tug'ilgan kun tabrigi — faqat o'sha kuni chiziladi */}
+      <BirthdayGreetingCard />
 
       {/* SHAXSIY — "men keldim/ketdim" va "mening oyligim" (owner'da yo'q) */}
       <MyWorkSection />

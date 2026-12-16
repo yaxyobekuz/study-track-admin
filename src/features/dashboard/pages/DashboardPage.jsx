@@ -19,6 +19,7 @@ import RecentExcuses from "../components/RecentExcuses";
 import DownloadAppModal from "../components/DownloadAppModal";
 import AllSchedulesToday from "../components/AllSchedulesToday";
 import DepartedStudents from "../components/DepartedStudents";
+import BirthdayGreetingCard from "@/features/birthday/components/BirthdayGreetingCard";
 
 // Utils
 import { getTimedRandomAnimation } from "@/shared/utils/animations.utils";
@@ -56,6 +57,9 @@ const Dashboard = () => {
           </span>
         </button>
       </div>
+
+      {/* Tug'ilgan kun tabrigi — faqat o'sha kuni chiziladi */}
+      <BirthdayGreetingCard className="mb-4" />
 
       {/* Holiday Info */}
       <HolidayInfo />

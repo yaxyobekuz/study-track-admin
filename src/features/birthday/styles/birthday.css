@@ -1,0 +1,86 @@
+/*
+ * TUG'ILGAN KUN KARTASI — animatsiyalar.
+ *
+ * Alohida fayl (tailwind.config emas): bezak faqat shu kartaga tegishli va
+ * besh panelda AYNI bo'lishi kerak — konfig orqali qilinsa, har panelning
+ * konfigida alohida nusxa yurib, asta-sekin farqlanib ketardi.
+ *
+ * ⚠️ "Harakatni kamaytirish" yoqilgan qurilmada animatsiya O'CHADI
+ * (vestibulyar muammosi bor odam uchun yiqilayotgan konfetti og'ir).
+ */
+
+.birthday-card {
+  background-image: linear-gradient(135deg, #a21caf 0%, #db2777 50%, #ea580c 100%);
+}
+
+.birthday-shine {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.28), transparent 42%),
+    radial-gradient(circle at 88% 92%, rgba(255, 255, 255, 0.18), transparent 46%);
+}
+
+.birthday-confetti {
+  position: absolute;
+  top: -16px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: birthday-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes birthday-fall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(520px) rotate(600deg);
+    opacity: 0;
+  }
+}
+
+.birthday-float {
+  display: inline-block;
+  animation: birthday-float 4s ease-in-out infinite;
+}
+
+@keyframes birthday-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(4deg);
+  }
+}
+
+.birthday-cake {
+  display: inline-block;
+  transform-origin: bottom center;
+  animation: birthday-cake 2.6s ease-in-out infinite;
+}
+
+@keyframes birthday-cake {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.08) rotate(-3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .birthday-confetti {
+    display: none;
+  }
+
+  .birthday-float,
+  .birthday-cake {
+    animation: none;
+  }
+}
