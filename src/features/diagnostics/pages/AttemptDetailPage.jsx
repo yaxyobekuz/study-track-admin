@@ -644,9 +644,12 @@ const QuestionRow = ({ question, index, attemptId, showAnswers }) => {
       .filter(Boolean)
       .join(", ");
 
-  const givenAnswer = answer?.textAnswer || optionText(selected);
+  // Moslashtirish/tartiblash javobi serverdan tayyor matn bo'lib keladi.
+  const isSequence = question.type === "match" || question.type === "order";
+  const givenAnswer = question.answerText || answer?.textAnswer || optionText(selected);
   const correctAnswer = showAnswers
-    ? optionText((question.options || []).filter((o) => o.isCorrect).map((o) => o.id))
+    ? question.correctText ||
+      optionText((question.options || []).filter((o) => o.isCorrect).map((o) => o.id))
     : null;
 
   return (
@@ -693,8 +696,8 @@ const QuestionRow = ({ question, index, attemptId, showAnswers }) => {
 
       {open && (
         <div className="space-y-3 bg-gray-50 px-4 pb-4 xs:px-5">
-          {/* Variantlar */}
-          {question.options?.length > 0 && (
+          {/* Variantlar — moslashtirish/tartiblashda javob pastda matn bilan. */}
+          {!isSequence && question.options?.length > 0 && (
             <div className="space-y-1.5 pt-1">
               {question.options.map((option) => {
                 const isSelected = selected.has(option.id);

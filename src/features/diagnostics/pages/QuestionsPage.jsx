@@ -79,6 +79,7 @@ import {
 // Utils
 import { cn } from "@/shared/utils/cn";
 import MathText from "@/shared/components/ui/MathText";
+import SequenceKey from "../components/SequenceKey";
 
 /**
  * SAVOLLAR BAZASI.
@@ -848,7 +849,9 @@ const QuestionDetail = ({ question }) => {
         </div>
       )}
 
-      {options.length > 0 ? (
+      {question.type === "match" || question.type === "order" ? (
+        <SequenceKey type={question.type} options={options} />
+      ) : options.length > 0 ? (
         <div className="grid gap-2 lg:grid-cols-2">
           {options.map((option, i) => (
             <div

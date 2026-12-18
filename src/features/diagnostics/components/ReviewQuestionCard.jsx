@@ -1,6 +1,7 @@
 // Utils
 import { cn } from "@/shared/utils/cn";
 import MathText from "@/shared/components/ui/MathText";
+import SequenceKey from "./SequenceKey";
 
 // Icons
 import { Check, RefreshCw, X } from "lucide-react";
@@ -87,7 +88,13 @@ const ReviewQuestionCard = ({
           </p>
 
           {/* Variantlar — to'g'risi belgilangan holda */}
-          {question.options?.length > 0 && (
+          {(question.type === "match" || question.type === "order") &&
+            question.options?.length > 0 && (
+              <div className="mt-2">
+                <SequenceKey type={question.type} options={question.options} size="xs" />
+              </div>
+            )}
+          {question.type !== "match" && question.type !== "order" && question.options?.length > 0 && (
             <ul className="mt-2 space-y-1">
               {question.options.map((option) => (
                 <li
