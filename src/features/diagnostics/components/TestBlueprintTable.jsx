@@ -1,10 +1,9 @@
 // Icons
-import { Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 
 // Components
 import Button from "@/shared/components/ui/button/Button";
 import Input from "@/shared/components/ui/input/Input";
-import Table, { Td, Tr } from "@/shared/components/ui/Table";
 
 // Data
 import {
@@ -18,13 +17,19 @@ import {
 
 // Utils
 import { cn } from "@/shared/utils/cn";
+import { rowTotal } from "../helpers/blueprint.helpers";
 
 /**
- * FANLAR VA SAVOLLAR TAQSIMOTI.
+ * FANLAR VA SAVOLLAR TAQSIMOTI — har fan alohida KARTA.
  *
- * Har qator: qaysi fandan, qaysi sinf bazasidan, QAYSI MAVZULAR
+ * Har karta: qaysi fandan, qaysi sinf bazasidan, QAYSI MAVZULAR
  * ORALIG'IDAN, nechta oson / o'rta / qiyin savol va ularni QAYERDAN
  * olish (bank yoki AI).
+ *
+ * ⚠️ JADVAL EMAS, KARTA (2026-12-19). Avvalgi 11 ustunli jadvalda "Jami"
+ * va o'chirish tugmasi 1440 px ekranda ham ko'rinmay qolardi, telefonda
+ * esa forma umuman ishlatib bo'lmasdi. Kartada uch qator — "nima",
+ * "qayerdan", "nechta" — har qanday kenglikda o'qiladi.
  *
  * ⚠️ MAVZU ORALIG'I SINFGA BOG'LIQ. "Hozirgi mavzugacha" degan tanlov
  * server tomonda sinfning joriy mavzusiga aylanadi
@@ -37,265 +42,315 @@ import { cn } from "@/shared/utils/cn";
  * `topicTo > joriy` tekshiruvi qotirilsa, u joriy mavzuni eskirgan
  * reja bilan solishtirardi — sinf oraliqda oldinga ketgan bo'lishi
  * mumkin.
+ *
+ * @param {object} props
+ * @param {Map<number, object>|null} [props.errors] - qator → { subjectId, counts, range }
  */
 const TestBlueprintTable = ({
   rows,
   subjects = [],
   planByIndex = null,
+  errors = null,
   disabled = false,
   onChange,
   onRemove,
   onAdd,
 }) => {
-  /** Katalogda reading/writing yoqilgan fan bormi (ustun shunga qarab chiziladi). */
-  const hasSkillSubject = subjects.some((subject) => subject.skillTests);
-
-  const total = rows.reduce(
-    (sum, row) =>
-      sum +
-      [...BLUEPRINT_LEVELS, ...BLUEPRINT_SKILLS].reduce(
-        (n, column) => n + (+row[column.key] || 0),
-        0,
-      ),
-    0,
-  );
+  const total = rows.reduce((sum, row) => sum + rowTotal(row), 0);
 
   return (
-    <>
-      {rows.length === 0 ? (
-        <p className="border-y border-gray-100 py-10 text-center text-sm text-gray-400">
-          Fan qo'shilmagan — pastdagi tugma orqali qo'shing
+    <div className="space-y-3 px-4 pb-4 xs:px-5 xs:pb-5">
+      {rows.length === 0 && (
+        <p className="rounded-xl border border-dashed border-gray-200 py-8 text-center text-sm text-gray-400">
+          Hali fan qo'shilmagan
         </p>
-      ) : (
-        <Table
-          columns={[
-            "Fan",
-            "Sinf (baza)",
-            "Savollar manbasi",
-            "Mavzular",
-            ...BLUEPRINT_LEVELS.map((lvl) => ({ label: lvl.label, align: "center" })),
-            /**
-             * ⚠️ READING/WRITING — KO'NIKMA TANLOVI EMAS, SON: admin
-             * bitta qatorda "5 oson, 10 o'rta, 4 reading" deb yozadi.
-             * Avvalgi "ko'nikma" tanlagichi bitta fanga bilim savoli ham,
-             * reading ham kerak bo'lganda ikki-uch qator qo'shishga majbur
-             * qilardi.
-             *
-             * ⚠️ USTUNLAR KATALOGDA SHUNDAY FAN BO'LSAGINA chiqadi
-             * (`Subject.skillTests`, amalda — ingliz tili), qatorda esa
-             * belgisi yo'q fanga "—" turadi: tanlangan qatorga qarab
-             * ko'rsatilsa, jadval fan almashganda "sakrab" turardi.
-             */
-            ...(hasSkillSubject
-              ? BLUEPRINT_SKILLS.map((item) => ({ label: item.label, align: "center" }))
-              : []),
-            { label: "Jami", align: "center" },
-            { label: "", align: "right" },
-          ]}
-        >
-          {rows.map((row, index) => {
-            const rowSkillTests = Boolean(
-              subjects.find((subject) => subject.id === row.subjectId)?.skillTests,
-            );
-            // ⚠️ JAMIGA reading/writing HAM kiradi: ular ham testdagi
-            // savol (yozma topshiriq ham o'quvchidan vaqt oladi).
-            const rowTotal = [...BLUEPRINT_LEVELS, ...BLUEPRINT_SKILLS].reduce(
-              (n, column) => n + (+row[column.key] || 0),
-              0,
-            );
-            const plan = planByIndex?.get(index) ?? null;
-
-            return (
-              <Tr key={index}>
-                <Td nowrap={false} className="min-w-[180px]">
-                  <select
-                    disabled={disabled}
-                    value={row.subjectId}
-                    onChange={(e) => onChange(index, { subjectId: e.target.value })}
-                    className={selectClass}
-                  >
-                    <option value="">Fanni tanlang</option>
-                    {subjects.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </Td>
-
-                <Td className="min-w-[130px]">
-                  <select
-                    disabled={disabled}
-                    value={row.grade}
-                    onChange={(e) => onChange(index, { grade: e.target.value })}
-                    className={selectClass}
-                  >
-                    <option value="">Barcha sinflar</option>
-                    {GRADES.map((g) => (
-                      <option key={g} value={g}>
-                        {g}-sinf
-                      </option>
-                    ))}
-                  </select>
-                </Td>
-
-                <Td className="min-w-[140px]">
-                  <select
-                    disabled={disabled}
-                    value={row.source}
-                    onChange={(e) => onChange(index, { source: e.target.value })}
-                    className={selectClass}
-                  >
-                    {BLUEPRINT_SOURCES.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </Td>
-
-                {/* ── MAVZU QAMROVI ──────────── */}
-                <Td nowrap={false} className="min-w-[230px]">
-                  <select
-                    disabled={disabled}
-                    value={row.topicMode}
-                    onChange={(e) => onChange(index, { topicMode: e.target.value })}
-                    className={selectClass}
-                  >
-                    {TOPIC_MODES.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  {row.topicMode === "range" && (
-                    <span className="mt-1.5 flex items-center gap-1.5">
-                      <Input
-                        type="number"
-                        min={1}
-                        disabled={disabled}
-                        value={row.topicFrom}
-                        placeholder="dan"
-                        onChange={(e) => onChange(index, { topicFrom: e.target.value })}
-                        className="h-9 w-20 text-center"
-                      />
-                      <span className="text-gray-400">—</span>
-                      <Input
-                        type="number"
-                        min={1}
-                        disabled={disabled}
-                        value={row.topicTo}
-                        placeholder="gacha"
-                        onChange={(e) => onChange(index, { topicTo: e.target.value })}
-                        className="h-9 w-20 text-center"
-                      />
-                    </span>
-                  )}
-
-                  {/* Serverdan kelgan JORIY mavzu — panel hisoblamaydi. */}
-                  {plan?.currentTopicNumber != null && (
-                    <span className="mt-1.5 block text-[11px] text-gray-500">
-                      Sinf hozir{" "}
-                      <b className="text-gray-700">{plan.currentTopicNumber}</b>
-                      -mavzuda
-                      {plan.totalTopics ? ` (jami ${plan.totalTopics})` : ""}
-                    </span>
-                  )}
-                  {plan?.reason && (
-                    <span className="mt-1.5 block text-[11px] font-medium text-rose-600">
-                      {plan.reason}
-                    </span>
-                  )}
-                </Td>
-
-                {BLUEPRINT_LEVELS.map((lvl) => (
-                  <Td key={lvl.key} align="center">
-                    <Input
-                      type="number"
-                      min={0}
-                      max={100}
-                      disabled={disabled}
-                      value={row[lvl.key]}
-                      onChange={(e) => onChange(index, { [lvl.key]: e.target.value })}
-                      className="mx-auto h-10 w-16 text-center"
-                    />
-                  </Td>
-                ))}
-
-                {hasSkillSubject &&
-                  BLUEPRINT_SKILLS.map((item) => (
-                    <Td key={item.key} align="center">
-                      {rowSkillTests ? (
-                        <Input
-                          type="number"
-                          min={0}
-                          max={item.key === "writing" ? MAX_WRITING_TASKS : 100}
-                          disabled={disabled}
-                          value={row[item.key] ?? 0}
-                          onChange={(e) => onChange(index, { [item.key]: e.target.value })}
-                          className="mx-auto h-10 w-16 text-center"
-                        />
-                      ) : (
-                        /* Bu fanga reading/writing ochilmagan. */
-                        <span className="text-gray-300">—</span>
-                      )}
-                    </Td>
-                  ))}
-
-                <Td align="center" className="font-semibold tabular-nums">
-                  {rowTotal}
-                </Td>
-
-                <Td align="right">
-                  <button
-                    type="button"
-                    title="Qatorni o'chirish"
-                    disabled={disabled}
-                    onClick={() => onRemove(index)}
-                    className="rounded-lg border border-gray-200 p-1.5 text-rose-600 transition-colors hover:border-rose-200 hover:bg-rose-50 disabled:opacity-50"
-                  >
-                    <Trash2 className="size-4" strokeWidth={1.5} />
-                  </button>
-                </Td>
-              </Tr>
-            );
-          })}
-        </Table>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 xs:p-5">
-        <div>
-          <Button
-            variant="secondary"
-            className="px-3.5"
-            disabled={disabled}
-            onClick={onAdd}
-          >
-            <Plus className="mr-2 size-4" strokeWidth={2} />
-            Fan qo'shish
-          </Button>
-          <p className="mt-2 max-w-xl text-xs text-gray-400">
-            Bir xil fanni turli sinflar yoki turli mavzu oraliqlari bilan bir
-            necha marta qo'shishingiz mumkin. Savollar sinf o'tgan
-            mavzulardan oshmaydi.
-          </p>
-        </div>
+      {rows.map((row, index) => (
+        <SubjectCard
+          key={index}
+          index={index}
+          row={row}
+          subjects={subjects}
+          plan={planByIndex?.get(index) ?? null}
+          error={errors?.get(index) ?? null}
+          disabled={disabled}
+          canRemove={rows.length > 1}
+          onChange={(patch) => onChange(index, patch)}
+          onRemove={() => onRemove(index)}
+        />
+      ))}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <Button variant="secondary" className="px-3.5" disabled={disabled} onClick={onAdd}>
+          <Plus className="mr-2 size-4" strokeWidth={2} />
+          Yana fan qo'shish
+        </Button>
 
         {total > 0 && (
           <p className="text-sm text-gray-500">
-            Jami: <span className="font-semibold text-gray-900">{total}</span> ta
-            savol
+            Jami: <span className="font-semibold text-gray-900">{total}</span> ta savol
           </p>
         )}
       </div>
-    </>
+    </div>
   );
 };
+
+const SubjectCard = ({
+  index,
+  row,
+  subjects,
+  plan,
+  error,
+  disabled,
+  canRemove,
+  onChange,
+  onRemove,
+}) => {
+  const subject = subjects.find((item) => item.id === row.subjectId);
+  const skillTests = Boolean(subject?.skillTests);
+  const sum = rowTotal(row);
+
+  return (
+    <div
+      className={cn(
+        "rounded-2xl border p-3.5 xs:p-4",
+        error ? "border-rose-200 bg-rose-50/30" : "border-gray-200 bg-white",
+      )}
+    >
+      {/* ── NIMA VA QAYERDAN ─────────────── */}
+      <div className="flex items-start gap-2.5">
+        <span className="mt-2.5 flex size-6 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-xs font-semibold text-gray-500">
+          {index + 1}
+        </span>
+
+        <div className="grid min-w-0 flex-1 gap-2.5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <Labeled label="Fan">
+            <select
+              disabled={disabled}
+              value={row.subjectId}
+              onChange={(e) => onChange({ subjectId: e.target.value })}
+              className={cn(selectClass, error?.subjectId && invalidClass)}
+            >
+              <option value="">Fanni tanlang</option>
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </Labeled>
+
+          {/* O'quvchi sinfi va savol bazasi sinfi — ikki boshqa narsa:
+              takrorlash uchun 7-sinfga 6-sinf bazasidan ham berish mumkin. */}
+          <Labeled label="Savollar bazasi">
+            <select
+              disabled={disabled}
+              value={row.grade}
+              onChange={(e) => onChange({ grade: e.target.value })}
+              className={selectClass}
+            >
+              <option value="">Barcha sinflar</option>
+              {GRADES.map((g) => (
+                <option key={g} value={g}>
+                  {g}-sinf
+                </option>
+              ))}
+            </select>
+          </Labeled>
+
+          <Labeled label="Manba">
+            <select
+              disabled={disabled}
+              value={row.source}
+              onChange={(e) => onChange({ source: e.target.value })}
+              className={selectClass}
+            >
+              {BLUEPRINT_SOURCES.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </Labeled>
+        </div>
+
+        {canRemove && (
+          <button
+            type="button"
+            title="Fanni olib tashlash"
+            aria-label="Fanni olib tashlash"
+            disabled={disabled}
+            onClick={onRemove}
+            className="mt-6 rounded-lg p-2 text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+          >
+            <Trash2 className="size-4" strokeWidth={1.5} />
+          </button>
+        )}
+      </div>
+
+      {/* ── MAVZU QAMROVI ──────────────────── */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 sm:pl-[34px]">
+        <span className="text-sm text-gray-500">Mavzular:</span>
+        <div className="flex rounded-lg bg-gray-100 p-0.5">
+          {TOPIC_MODES.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              title={item.hint}
+              disabled={disabled}
+              onClick={() => onChange({ topicMode: item.value })}
+              className={cn(
+                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                row.topicMode === item.value
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "text-gray-500 hover:text-gray-800",
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {row.topicMode === "range" && (
+          <span className="flex items-center gap-1.5">
+            <Input
+              type="number"
+              min={1}
+              disabled={disabled}
+              value={row.topicFrom}
+              placeholder="dan"
+              aria-label="Mavzudan"
+              onChange={(e) => onChange({ topicFrom: e.target.value })}
+              className={cn("h-8 w-16 text-center", error?.range && invalidClass)}
+            />
+            <span className="text-gray-400">—</span>
+            <Input
+              type="number"
+              min={1}
+              disabled={disabled}
+              value={row.topicTo}
+              placeholder="gacha"
+              aria-label="Mavzugacha"
+              onChange={(e) => onChange({ topicTo: e.target.value })}
+              className={cn("h-8 w-16 text-center", error?.range && invalidClass)}
+            />
+          </span>
+        )}
+
+        {/* Serverdan kelgan JORIY mavzu — panel hisoblamaydi. */}
+        {plan?.currentTopicNumber != null && (
+          <span className="text-xs text-gray-500">
+            Sinf hozir <b className="text-gray-700">{plan.currentTopicNumber}</b>-mavzuda
+            {plan.totalTopics ? ` (jami ${plan.totalTopics})` : ""}
+          </span>
+        )}
+      </div>
+      {plan?.reason && (
+        <p className="mt-1.5 text-xs font-medium text-rose-600 sm:pl-[34px]">{plan.reason}</p>
+      )}
+
+      {/* ── NECHTA ─────────────────────────── */}
+      <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-3 sm:pl-[34px]">
+        {BLUEPRINT_LEVELS.map((lvl) => (
+          <Stepper
+            key={lvl.key}
+            label={lvl.label}
+            value={row[lvl.key]}
+            max={100}
+            invalid={error?.counts}
+            disabled={disabled}
+            onChange={(value) => onChange({ [lvl.key]: value })}
+          />
+        ))}
+
+        {/* Reading/writing — faqat belgisi yoqilgan fanda (`Subject.skillTests`). */}
+        {skillTests &&
+          BLUEPRINT_SKILLS.map((item) => (
+            <Stepper
+              key={item.key}
+              label={item.label}
+              value={row[item.key] ?? 0}
+              max={item.key === "writing" ? MAX_WRITING_TASKS : 100}
+              disabled={disabled}
+              onChange={(value) => onChange({ [item.key]: value })}
+            />
+          ))}
+
+        <span className="ml-auto pb-1.5 text-sm text-gray-500">
+          {sum > 0 ? (
+            <>
+              <b className="text-gray-900">{sum}</b> ta savol
+            </>
+          ) : (
+            <span className={error?.counts ? "text-rose-600" : ""}>savol soni kiritilmagan</span>
+          )}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+/** Savol soni — klaviaturadan ham, −/+ bilan ham. */
+const Stepper = ({ label, value, max, invalid, disabled, onChange }) => {
+  const n = Number(value) || 0;
+  const set = (next) => onChange(String(Math.max(0, Math.min(max, next))));
+  return (
+    <div>
+      <span className="mb-1 block text-xs font-medium text-gray-500">{label}</span>
+      <div
+        className={cn(
+          "flex h-9 items-center rounded-lg border bg-white",
+          invalid ? "border-rose-300" : "border-gray-200",
+        )}
+      >
+        <button
+          type="button"
+          aria-label={`${label}: kamaytirish`}
+          disabled={disabled || n <= 0}
+          onClick={() => set(n - 1)}
+          className="flex h-full w-8 items-center justify-center text-gray-500 hover:text-gray-900 disabled:opacity-30"
+        >
+          <Minus className="size-3.5" />
+        </button>
+        <input
+          type="number"
+          min={0}
+          max={max}
+          disabled={disabled}
+          value={value}
+          aria-label={label}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-full w-10 border-x border-gray-100 bg-transparent text-center text-sm tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        />
+        <button
+          type="button"
+          aria-label={`${label}: oshirish`}
+          disabled={disabled || n >= max}
+          onClick={() => set(n + 1)}
+          className="flex h-full w-8 items-center justify-center text-gray-500 hover:text-gray-900 disabled:opacity-30"
+        >
+          <Plus className="size-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const Labeled = ({ label, children }) => (
+  <label className="block min-w-0">
+    <span className="mb-1 block text-xs font-medium text-gray-500">{label}</span>
+    {children}
+  </label>
+);
 
 const selectClass = cn(
   "h-10 w-full rounded-lg border border-gray-200 bg-white px-2.5 text-sm",
   "outline-none focus:border-primary disabled:bg-gray-50 disabled:text-gray-400",
 );
+
+const invalidClass = "border-rose-300 bg-rose-50/40";
 
 export default TestBlueprintTable;

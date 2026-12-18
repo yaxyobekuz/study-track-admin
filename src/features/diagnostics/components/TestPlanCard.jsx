@@ -1,5 +1,8 @@
+// Router
+import { Link } from "react-router-dom";
+
 // Icons
-import { CheckCircle2, AlertTriangle, Sparkles, Database } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Sparkles, Database, XCircle } from "lucide-react";
 
 // Components
 import Card from "@/shared/components/ui/Card";
@@ -9,6 +12,7 @@ import { BLUEPRINT_LEVELS } from "../data/diagnostics.data";
 
 // Utils
 import { cn } from "@/shared/utils/cn";
+import { planState } from "../helpers/blueprint.helpers";
 
 /**
  * REJA — "TESTNI YARATISH" DAN OLDIN NIMA BO'LISHI.
@@ -24,10 +28,43 @@ import { cn } from "@/shared/utils/cn";
  * o'zi hisoblaydi — aks holda oynadagi raqam test ichidagi haqiqat
  * bilan farq qilardi.
  */
+const STATE_VIEW = {
+  ready: {
+    badge: "Tayyor",
+    tone: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    icon: CheckCircle2,
+  },
+  partial: {
+    badge: "Qisman",
+    tone: "bg-amber-50 text-amber-700 ring-amber-200",
+    icon: AlertTriangle,
+  },
+  blocked: {
+    badge: "Yaratib bo'lmaydi",
+    tone: "bg-rose-50 text-rose-700 ring-rose-200",
+    icon: XCircle,
+  },
+};
+
 const TestPlanCard = ({ plan, stale = false }) => {
   if (!plan) return null;
 
   const { totals, rows = [], errors = [], warnings = [], aiEnabled } = plan;
+  const state = planState(plan);
+  const view = stale
+    ? { badge: "Eskirgan", tone: "bg-gray-100 text-gray-600 ring-gray-200", icon: AlertTriangle }
+    : STATE_VIEW[state];
+  const StateIcon = view.icon;
+  const obtainable = (totals?.fromBank ?? 0) + (totals?.needsAi ?? 0);
+  const summary = stale
+    ? "Taqsimot o'zgardi — qaytadan tekshiring"
+    : !plan.canBuild
+      ? "Quyidagi muammolar tuzatilmaguncha test yaratilmaydi"
+      : state === "blocked"
+        ? "Bankda mos savol yo'q — test bo'sh chiqardi"
+        : state === "partial"
+          ? `Test ${obtainable} ta savol bilan yaratiladi — ${totals.shortfall} tasi topilmadi`
+          : "Hammasi joyida, testni yaratishingiz mumkin";
 
   return (
     <Card className={cn("space-y-4", stale && "opacity-60")}>
@@ -37,29 +74,17 @@ const TestPlanCard = ({ plan, stale = false }) => {
             Tekshiruv natijasi
             {plan.class?.name ? ` — ${plan.class.name}` : ""}
           </h3>
-          <p className="mt-0.5 text-sm text-gray-500">
-            {stale
-              ? "Taqsimot o'zgardi — qaytadan tekshiring"
-              : plan.canBuild
-                ? "Hammasi joyida, testni yaratishingiz mumkin"
-                : "Quyidagi muammolar tuzatilmaguncha test yaratilmaydi"}
-          </p>
+          <p className="mt-0.5 text-sm text-gray-500">{summary}</p>
         </div>
 
         <span
           className={cn(
             "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold ring-1",
-            plan.canBuild && !stale
-              ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-              : "bg-amber-50 text-amber-700 ring-amber-200",
+            view.tone,
           )}
         >
-          {plan.canBuild && !stale ? (
-            <CheckCircle2 className="size-3.5" strokeWidth={2} />
-          ) : (
-            <AlertTriangle className="size-3.5" strokeWidth={2} />
-          )}
-          {plan.canBuild && !stale ? "Tayyor" : "E'tibor talab qiladi"}
+          <StateIcon className="size-3.5" strokeWidth={2} />
+          {view.badge}
         </span>
       </div>
 
@@ -87,12 +112,25 @@ const TestPlanCard = ({ plan, stale = false }) => {
 
       {/* ── QATORLAR ─────────────────────── */}
       <ul className="space-y-2">
-        {rows.map((row) => (
+        {rows.map((row) => {
+          // Bank qatorida so'ralganidan kam savol bo'lsa — sariq.
+          const short =
+            row.source !== "ai" &&
+            BLUEPRINT_LEVELS.some(
+              (lvl) =>
+                (row.counts?.[lvl.key] ?? 0) >
+                (row.bank?.levels?.[lvl.key]?.available ?? Infinity),
+            );
+          return (
           <li
             key={row.index}
             className={cn(
               "rounded-xl border p-3",
-              row.ready ? "border-gray-100 bg-gray-50/60" : "border-rose-200 bg-rose-50/60",
+              !row.ready
+                ? "border-rose-200 bg-rose-50/60"
+                : short
+                  ? "border-amber-200 bg-amber-50/40"
+                  : "border-gray-100 bg-gray-50/60",
             )}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -152,10 +190,29 @@ const TestPlanCard = ({ plan, stale = false }) => {
               <p className="mt-2 text-xs font-medium text-rose-700">{row.reason}</p>
             )}
           </li>
-        ))}
+          );
+        })}
       </ul>
 
-      {!aiEnabled && (
+      {/* ⚠️ KEYINGI QADAM AYTILADI: "yetmaydi" degan raqam o'zi hech narsa
+          qilmaydi — admin qayerga borishi kerakligini bilishi kerak. */}
+      {!stale && (totals?.shortfall ?? 0) > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-gray-50 p-3 text-xs text-gray-600">
+          <span>Savol yetishmayapti. Nima qilish mumkin:</span>
+          <Link to="/diagnostics/questions" className="font-medium text-primary hover:underline">
+            Savollar bazasiga qo'shish yoki import qilish
+          </Link>
+          {aiEnabled ? (
+            <span>· manbani "AI yozadi" ga o'zgartirish</span>
+          ) : (
+            <span>· AI'ni yoqib, manbani "AI yozadi" qilish</span>
+          )}
+          <span>· savol sonini kamaytirish</span>
+        </div>
+      )}
+
+      {/* Yetishmovchilik blokida AI holati allaqachon aytilgan — takrorlanmaydi. */}
+      {!aiEnabled && !(totals?.shortfall > 0) && (
         <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800 ring-1 ring-amber-200">
           AI o'chirilgan: savollarni faqat bankdan olish mumkin.
         </p>

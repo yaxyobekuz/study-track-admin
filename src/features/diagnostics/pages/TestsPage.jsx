@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 
 // Router
-import { useOutletContext, useNavigate } from "react-router-dom";
+import { useOutletContext, useNavigate, useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 
 // TanStack Query
@@ -16,7 +16,7 @@ import {
   Edit,
   Trash2,
   ClipboardList,
-  Search,
+  Plus,
   Rocket,
   CalendarClock,
   Archive,
@@ -27,7 +27,7 @@ import {
 
 // Components
 import Card from "@/shared/components/ui/Card";
-import Input from "@/shared/components/ui/input/Input";
+import Button from "@/shared/components/ui/button/Button";
 import Table, { Td, Tr } from "@/shared/components/ui/Table";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import Pagination from "@/shared/components/ui/Pagination";
@@ -148,6 +148,26 @@ const STATUS_ACTIONS = {
 
 const TestsPage = () => {
   const { filterSlot } = useOutletContext();
+  /**
+   * ⚠️ YARATISH ALOHIDA REJIM (`?yangi=1`), ro'yxat ustidagi doimiy forma
+   * EMAS (2026-12-19). Ilgari to'rt qadamli forma har doim ochiq turib,
+   * mavjud testlar ro'yxatini sahifaning eng pastiga surardi, tepadagi
+   * filtrlar esa pastdagi ro'yxatga tegishli ekani ko'rinmasdi. Manzilda
+   * turgani uchun sahifa yangilansa ham, havola yuborilsa ham shu rejim
+   * ochiladi.
+   */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const creating = searchParams.get("yangi") === "1";
+  const setCreating = (value) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value) next.set("yangi", "1");
+        else next.delete("yangi");
+        return next;
+      },
+      { replace: !value },
+    );
   const { openModal } = useModal();
 
   const [page, setPage] = useState(1);
@@ -291,6 +311,7 @@ const TestsPage = () => {
   return (
     <div className="space-y-4">
       {filterSlot &&
+        !creating &&
         createPortal(
           <>
             <div className="w-[190px]">
@@ -331,261 +352,261 @@ const TestsPage = () => {
           filterSlot,
         )}
 
-      <Can do="diagnostics.create">
-        <TestBuilder
-          classes={classes}
-          isPending={isCreating}
-          onBuild={handleBuild}
-        />
-      </Can>
-
-      {/* ── MAVJUD TESTLAR ─────────────────── */}
-      <Card className="!p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 xs:p-5">
-          <h2 className="font-semibold text-gray-900">Mavjud faol testlar</h2>
-
-          <div className="relative w-[240px]">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400"
-              strokeWidth={1.5}
-            />
-            <Input
-              value={filters.search}
-              onChange={(e) => setFilter("search", e.target.value)}
-              placeholder="Test nomi bo'yicha qidirish"
-              className="pl-9"
-            />
-          </div>
-        </div>
-
-        {/* ⚠️ HOLAT TABLARI — filtr emas, KO'RINISH. Ular server
-            filtriga bog'langan, ya'ni "Faol" tanlansa sahifalash ham
-            faqat faol testlar bo'yicha ishlaydi; mijozda filtrlansa
-            ikkinchi sahifada tab bo'shab qolardi. */}
-        <div className="flex flex-wrap gap-2 px-4 pb-4 xs:px-5">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => setFilter("status", tab.value)}
-              className={cn(
-                "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
-                filters.status === tab.value
-                  ? "bg-primary text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200",
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {isLoading ? (
-          <p className="py-10 text-center text-gray-400">Yuklanmoqda…</p>
-        ) : rows.length === 0 ? (
-          <EmptyState
-            icon={ClipboardList}
-            title="Test topilmadi"
-            description="Yuqoridagi shakl orqali yangi test yarating — u sinfga biriktiriladi va o'quvchilar panelida ko'rinadi."
+      {creating ? (
+        <Can do="diagnostics.create">
+          <TestBuilder
+            classes={classes}
+            isPending={isCreating}
+            onBuild={handleBuild}
+            onCancel={() => setCreating(false)}
           />
-        ) : (
-          <>
-            <Table
-              columns={[
-                "Test nomi",
-                "Sinf",
-                "Fan (baza sinfi)",
-                { label: "Savollar", align: "right" },
-                "Sana",
-                "Vaqt",
-                "Holati",
-                { label: "Amallar", align: "center" },
-              ]}
-            >
-              {rows.map((test) => (
-                <Tr key={test.id}>
-                  <Td className="font-medium text-gray-900">{test.title}</Td>
+        </Can>
+      ) : (
+        <>
+          {/* ── MAVJUD TESTLAR ─────────────────── */}
+          <Card className="!p-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 xs:p-5">
+              <h2 className="font-semibold text-gray-900">Testlar</h2>
 
-                  <Td className="text-gray-500">
-                    {(test.classes || []).map((c) => c.name).join(", ") || "—"}
-                  </Td>
+              {/* Qidiruv yuqoridagi filtrlar qatorida — ikkinchi nusxa olib tashlandi. */}
+            <Can do="diagnostics.create">
+              <Button className="px-4" onClick={() => setCreating(true)}>
+                <Plus className="mr-2 size-4" strokeWidth={2} />
+                Yangi test
+              </Button>
+            </Can>
+            </div>
 
-                  {/* ⚠️ FAN YORLIQLARI SERVERDAN keladi ("Matematika
-                      (7-sinf)"): panel va Excel bir xil matn
-                      ko'rsatishi uchun. Taqsimoti yo'q eski testda
-                      testning o'z fani ko'rsatiladi. */}
-                  <Td nowrap={false} className="max-w-[320px]">
-                    <span className="flex flex-wrap gap-1.5">
-                      {test.blueprintLabels?.length ? (
-                        test.blueprintLabels.map((b, i) => (
-                          <Badge
-                            key={`${b.subjectId}-${i}`}
-                            className="bg-blue-50 text-blue-700 ring-blue-200"
-                          >
-                            {b.label}
-                          </Badge>
-                        ))
-                      ) : (
-                        <span className="text-gray-500">
-                          {test.subject?.name || "Aralash"}
+            {/* ⚠️ HOLAT TABLARI — filtr emas, KO'RINISH. Ular server
+                filtriga bog'langan, ya'ni "Faol" tanlansa sahifalash ham
+                faqat faol testlar bo'yicha ishlaydi; mijozda filtrlansa
+                ikkinchi sahifada tab bo'shab qolardi. */}
+            <div className="flex flex-wrap gap-2 px-4 pb-4 xs:px-5">
+              {STATUS_TABS.map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => setFilter("status", tab.value)}
+                  className={cn(
+                    "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                    filters.status === tab.value
+                      ? "bg-primary text-white"
+                      : "bg-gray-100 text-gray-600 hover:bg-gray-200",
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {isLoading ? (
+              <p className="py-10 text-center text-gray-400">Yuklanmoqda…</p>
+            ) : rows.length === 0 ? (
+              <EmptyState
+                icon={ClipboardList}
+                title="Test topilmadi"
+                description="“Yangi test” tugmasi orqali test yarating — u sinfga biriktiriladi va o'quvchilar panelida ko'rinadi."
+              />
+            ) : (
+              <>
+                <Table
+                  columns={[
+                    "Test nomi",
+                    "Sinf",
+                    "Fan (baza sinfi)",
+                    { label: "Savollar", align: "right" },
+                    "Sana",
+                    "Vaqt",
+                    "Holati",
+                    { label: "Amallar", align: "center" },
+                  ]}
+                >
+                  {rows.map((test) => (
+                    <Tr key={test.id}>
+                      <Td className="font-medium text-gray-900">{test.title}</Td>
+
+                      <Td className="text-gray-500">
+                        {(test.classes || []).map((c) => c.name).join(", ") || "—"}
+                      </Td>
+
+                      {/* ⚠️ FAN YORLIQLARI SERVERDAN keladi ("Matematika
+                          (7-sinf)"): panel va Excel bir xil matn
+                          ko'rsatishi uchun. Taqsimoti yo'q eski testda
+                          testning o'z fani ko'rsatiladi. */}
+                      <Td nowrap={false} className="max-w-[320px]">
+                        <span className="flex flex-wrap gap-1.5">
+                          {test.blueprintLabels?.length ? (
+                            test.blueprintLabels.map((b, i) => (
+                              <Badge
+                                key={`${b.subjectId}-${i}`}
+                                className="bg-blue-50 text-blue-700 ring-blue-200"
+                              >
+                                {b.label}
+                              </Badge>
+                            ))
+                          ) : (
+                            <span className="text-gray-500">
+                              {test.subject?.name || "Aralash"}
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
-                  </Td>
+                      </Td>
 
-                  <Td align="right" className="tabular-nums text-gray-700">
-                    {test.questionCount}
-                    {/* ⚠️ TASDIQLANMAGAN SAVOL RO'YXATDA KO'RINADI:
-                        test nega nashr qilinmayotgani shundan ma'lum
-                        bo'ladi, tugmani bosib xato olgandan keyin emas. */}
-                    {test.pendingApproval > 0 && (
-                      <span
-                        className="ml-1.5 inline-flex rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200"
-                        title={`${test.pendingApproval} ta savol tasdiqlanmagan`}
-                      >
-                        {test.pendingApproval} ko'rikda
-                      </span>
-                    )}
-                  </Td>
-
-                  <Td className="whitespace-nowrap text-gray-500">
-                    {test.availableFrom
-                      ? formatDateUz(test.availableFrom)
-                      : formatDateUz(test.createdAt)}
-                  </Td>
-
-                  <Td className="whitespace-nowrap text-gray-500">
-                    {test.durationMin} daqiqa
-                  </Td>
-
-                  <Td>
-                    <Badge className={TEST_STATUS_BADGE[test.status]}>
-                      {TEST_STATUS_LABELS[test.status]}
-                    </Badge>
-                  </Td>
-
-                  <Td align="center">
-                    <span className="inline-flex gap-1.5">
-                      {/* KO'RIB CHIQISH VA TASDIQLASH — har doim ochiq.
-                          ⚠️ Tasdiqsiz test chiqarilmaydi (2026-11-12),
-                          ya'ni bu yo'l testning KEYINGI qadami: ekranda
-                          har o'quvchining savollari, to'g'ri javoblari
-                          va almashtirish tugmasi turadi. */}
-                      <button
-                        type="button"
-                        title={
-                          test.approvedAt
-                            ? "Testni ko'rib chiqish"
-                            : "Ko'rib chiqish va tasdiqlash"
-                        }
-                        onClick={() =>
-                          navigate(`/diagnostics/tests/${test.id}/review`)
-                        }
-                        className={cn(
-                          "rounded-lg border p-1.5 transition-colors",
-                          test.approvedAt
-                            ? "border-gray-200 text-gray-500 hover:bg-gray-50"
-                            : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100",
-                        )}
-                      >
-                        <ScanSearch className="size-4" strokeWidth={1.5} />
-                      </button>
-
-                      {/* ⚠️ TASDIQLASH ALOHIDA RUXSAT (`moderate`):
-                          savol yozish huquqi uni o'zi tasdiqlash
-                          huquqini bermaydi — bank sifati aynan shu
-                          ikki qadamning ajratilganidan kelib chiqadi. */}
-                      {test.pendingApproval > 0 && (
-                        <Can do="diagnostics.moderate">
-                          <ConfirmPopover
-                            tooltip="Savollarni tasdiqlash"
-                            title={`${test.pendingApproval} ta savolni tasdiqlash`}
-                            description="Savollar ko'rib chiqilgan bo'lsa tasdiqlang — shundan keyin test nashr qilinadi."
-                            confirmLabel="Tasdiqlash"
-                            onConfirm={() => handleApprove(test)}
+                      <Td align="right" className="tabular-nums text-gray-700">
+                        {test.questionCount}
+                        {/* ⚠️ TASDIQLANMAGAN SAVOL RO'YXATDA KO'RINADI:
+                            test nega nashr qilinmayotgani shundan ma'lum
+                            bo'ladi, tugmani bosib xato olgandan keyin emas. */}
+                        {test.pendingApproval > 0 && (
+                          <span
+                            className="ml-1.5 inline-flex rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200"
+                            title={`${test.pendingApproval} ta savol tasdiqlanmagan`}
                           >
-                            <button
-                              type="button"
-                              disabled={isApproving}
-                              className="rounded-lg border border-gray-200 p-1.5 text-emerald-600 transition-colors hover:border-emerald-200 hover:bg-emerald-50 disabled:opacity-50"
-                            >
-                              <BadgeCheck className="size-4" strokeWidth={1.5} />
-                            </button>
-                          </ConfirmPopover>
-                        </Can>
-                      )}
+                            {test.pendingApproval} ko'rikda
+                          </span>
+                        )}
+                      </Td>
 
-                      <Can do="diagnostics.update">
-                        {(TEST_STATUS_TRANSITIONS[test.status] || []).map(
-                          (next) => {
-                            const action = STATUS_ACTIONS[next];
-                            if (!action) return null;
-                            const Icon = action.icon;
-                            return (
+                      <Td className="whitespace-nowrap text-gray-500">
+                        {test.availableFrom
+                          ? formatDateUz(test.availableFrom)
+                          : formatDateUz(test.createdAt)}
+                      </Td>
+
+                      <Td className="whitespace-nowrap text-gray-500">
+                        {test.durationMin} daqiqa
+                      </Td>
+
+                      <Td>
+                        <Badge className={TEST_STATUS_BADGE[test.status]}>
+                          {TEST_STATUS_LABELS[test.status]}
+                        </Badge>
+                      </Td>
+
+                      <Td align="center">
+                        <span className="inline-flex gap-1.5">
+                          {/* KO'RIB CHIQISH VA TASDIQLASH — har doim ochiq.
+                              ⚠️ Tasdiqsiz test chiqarilmaydi (2026-11-12),
+                              ya'ni bu yo'l testning KEYINGI qadami: ekranda
+                              har o'quvchining savollari, to'g'ri javoblari
+                              va almashtirish tugmasi turadi. */}
+                          <button
+                            type="button"
+                            title={
+                              test.approvedAt
+                                ? "Testni ko'rib chiqish"
+                                : "Ko'rib chiqish va tasdiqlash"
+                            }
+                            onClick={() =>
+                              navigate(`/diagnostics/tests/${test.id}/review`)
+                            }
+                            className={cn(
+                              "rounded-lg border p-1.5 transition-colors",
+                              test.approvedAt
+                                ? "border-gray-200 text-gray-500 hover:bg-gray-50"
+                                : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100",
+                            )}
+                          >
+                            <ScanSearch className="size-4" strokeWidth={1.5} />
+                          </button>
+
+                          {/* ⚠️ TASDIQLASH ALOHIDA RUXSAT (`moderate`):
+                              savol yozish huquqi uni o'zi tasdiqlash
+                              huquqini bermaydi — bank sifati aynan shu
+                              ikki qadamning ajratilganidan kelib chiqadi. */}
+                          {test.pendingApproval > 0 && (
+                            <Can do="diagnostics.moderate">
                               <ConfirmPopover
-                                key={next}
-                                tooltip={action.tooltip}
-                                title={action.title}
-                                description={action.description}
-                                confirmLabel={action.confirmLabel}
-                                onConfirm={() => handleStatus(test, next)}
+                                tooltip="Savollarni tasdiqlash"
+                                title={`${test.pendingApproval} ta savolni tasdiqlash`}
+                                description="Savollar ko'rib chiqilgan bo'lsa tasdiqlang — shundan keyin test nashr qilinadi."
+                                confirmLabel="Tasdiqlash"
+                                onConfirm={() => handleApprove(test)}
                               >
                                 <button
                                   type="button"
-                                  className={cn(
-                                    "rounded-lg border border-gray-200 p-1.5 transition-colors",
-                                    action.className,
-                                  )}
+                                  disabled={isApproving}
+                                  className="rounded-lg border border-gray-200 p-1.5 text-emerald-600 transition-colors hover:border-emerald-200 hover:bg-emerald-50 disabled:opacity-50"
                                 >
-                                  <Icon className="size-4" strokeWidth={1.5} />
+                                  <BadgeCheck className="size-4" strokeWidth={1.5} />
                                 </button>
                               </ConfirmPopover>
-                            );
-                          },
-                        )}
-                      </Can>
-                      <Can do="diagnostics.update">
-                        <button
-                          type="button"
-                          title="Tahrirlash"
-                          onClick={() => openModal("diagnosticTest", { test })}
-                          className="rounded-lg border border-gray-200 p-1.5 text-gray-500 transition-colors hover:border-gray-300 hover:bg-gray-50"
-                        >
-                          <Edit className="size-4" strokeWidth={1.5} />
-                        </button>
-                      </Can>
-                      <Can do="diagnostics.delete">
-                        <button
-                          type="button"
-                          title="O'chirish"
-                          onClick={() =>
-                            openModal("deleteDiagnosticTest", { test })
-                          }
-                          className="rounded-lg border border-gray-200 p-1.5 text-rose-600 transition-colors hover:border-rose-200 hover:bg-rose-50"
-                        >
-                          <Trash2 className="size-4" strokeWidth={1.5} />
-                        </button>
-                      </Can>
-                    </span>
-                  </Td>
-                </Tr>
-              ))}
-            </Table>
+                            </Can>
+                          )}
 
-            {pagination && pagination.totalPages > 1 && (
-              <div className="p-4 xs:p-5">
-                <Pagination
-                  currentPage={pagination.page}
-                  totalPages={pagination.totalPages}
-                  hasNextPage={pagination.hasNextPage}
-                  hasPrevPage={pagination.hasPrevPage}
-                  onPageChange={setPage}
-                />
-              </div>
+                          <Can do="diagnostics.update">
+                            {(TEST_STATUS_TRANSITIONS[test.status] || []).map(
+                              (next) => {
+                                const action = STATUS_ACTIONS[next];
+                                if (!action) return null;
+                                const Icon = action.icon;
+                                return (
+                                  <ConfirmPopover
+                                    key={next}
+                                    tooltip={action.tooltip}
+                                    title={action.title}
+                                    description={action.description}
+                                    confirmLabel={action.confirmLabel}
+                                    onConfirm={() => handleStatus(test, next)}
+                                  >
+                                    <button
+                                      type="button"
+                                      className={cn(
+                                        "rounded-lg border border-gray-200 p-1.5 transition-colors",
+                                        action.className,
+                                      )}
+                                    >
+                                      <Icon className="size-4" strokeWidth={1.5} />
+                                    </button>
+                                  </ConfirmPopover>
+                                );
+                              },
+                            )}
+                          </Can>
+                          <Can do="diagnostics.update">
+                            <button
+                              type="button"
+                              title="Tahrirlash"
+                              onClick={() => openModal("diagnosticTest", { test })}
+                              className="rounded-lg border border-gray-200 p-1.5 text-gray-500 transition-colors hover:border-gray-300 hover:bg-gray-50"
+                            >
+                              <Edit className="size-4" strokeWidth={1.5} />
+                            </button>
+                          </Can>
+                          <Can do="diagnostics.delete">
+                            <button
+                              type="button"
+                              title="O'chirish"
+                              onClick={() =>
+                                openModal("deleteDiagnosticTest", { test })
+                              }
+                              className="rounded-lg border border-gray-200 p-1.5 text-rose-600 transition-colors hover:border-rose-200 hover:bg-rose-50"
+                            >
+                              <Trash2 className="size-4" strokeWidth={1.5} />
+                            </button>
+                          </Can>
+                        </span>
+                      </Td>
+                    </Tr>
+                  ))}
+                </Table>
+
+                {pagination && pagination.totalPages > 1 && (
+                  <div className="p-4 xs:p-5">
+                    <Pagination
+                      currentPage={pagination.page}
+                      totalPages={pagination.totalPages}
+                      hasNextPage={pagination.hasNextPage}
+                      hasPrevPage={pagination.hasPrevPage}
+                      onPageChange={setPage}
+                    />
+                  </div>
+                )}
+              </>
             )}
-          </>
-        )}
-      </Card>
+          </Card>
+        </>
+      )}
 
       <TestFormModal />
       <DeleteTestModal />
