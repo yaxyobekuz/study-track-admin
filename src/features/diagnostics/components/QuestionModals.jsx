@@ -95,7 +95,7 @@ const DeleteContent = ({ close, isLoading, setIsLoading, question }) => {
 };
 
 /**
- * EXCEL/CSV DAN IMPORT.
+ * EXCEL/CSV YOKI PDF/WORD/TXT TAYYOR TESTDAN IMPORT.
  *
  * ⚠️ NATIJA HISOBOTI KO'RSATILADI VA OYNA O'ZI YOPILMAYDI: 300 qatorli
  * faylda 5 tasi xato bo'lsa, foydalanuvchi qaysi qatorlar o'tmaganini
@@ -143,6 +143,8 @@ const ImportContent = ({ close, isLoading, setIsLoading }) => {
   };
 
   if (result) {
+    // Hujjatdan importda raqam — savolning hujjatdagi raqami, qator emas.
+    const lineUnit = result.lineUnit || "qator";
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-4">
@@ -162,7 +164,7 @@ const ImportContent = ({ close, isLoading, setIsLoading }) => {
                 ketardi — foydalanuvchi buni faqat testda savol yetmay
                 qolganda sezardi. */}
             <p className="text-sm text-gray-500">
-              Jami {result.total} qator o'qildi
+              Jami {result.total} {lineUnit === "savol" ? "savol" : "qator"} o'qildi
               {result.duplicates > 0
                 ? `, ${result.duplicates} tasi takroriy`
                 : ""}
@@ -179,7 +181,7 @@ const ImportContent = ({ close, isLoading, setIsLoading }) => {
             <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-xl bg-rose-50 p-3">
               {result.errors.map((error, i) => (
                 <p key={i} className="text-xs text-rose-800">
-                  {error.line ? `${error.line}-qator: ` : ""}
+                  {error.line ? `${error.line}-${lineUnit}: ` : ""}
                   {error.message}
                 </p>
               ))}
@@ -200,7 +202,7 @@ const ImportContent = ({ close, isLoading, setIsLoading }) => {
             <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-xl bg-amber-50 p-3">
               {result.warnings.map((warning, i) => (
                 <p key={i} className="text-xs text-amber-800">
-                  {warning.line ? `${warning.line}-qator: ` : ""}
+                  {warning.line ? `${warning.line}-${lineUnit}: ` : ""}
                   {warning.message}
                 </p>
               ))}
@@ -248,7 +250,7 @@ const ImportContent = ({ close, isLoading, setIsLoading }) => {
               {file ? file.name : "Faylni tanlang"}
             </span>
             <span className="block text-xs text-gray-400">
-              .xlsx, .xls yoki .csv
+              Jadval (.xlsx, .xls, .csv) yoki tayyor test (.pdf, .docx, .txt)
             </span>
           </span>
           <Upload className="size-4 shrink-0 text-gray-400" strokeWidth={1.5} />
@@ -256,7 +258,7 @@ const ImportContent = ({ close, isLoading, setIsLoading }) => {
         <input
           ref={fileRef}
           type="file"
-          accept=".xlsx,.xls,.csv"
+          accept=".xlsx,.xls,.csv,.pdf,.docx,.txt"
           className="hidden"
           onChange={(e) => setFile(e.target.files?.[0] || null)}
         />
@@ -276,6 +278,31 @@ const ImportContent = ({ close, isLoading, setIsLoading }) => {
               {col.hint}
             </p>
           ))}
+        </div>
+      </details>
+
+      {/* ⚠️ HUJJAT SHAKLI ALOHIDA TUSHUNTIRILADI: PDF/Word'da ustun yo'q —
+          savollar raqam va variant harflaridan taniladi. Javob topilmagan
+          savol import hisobotida xato bo'lib chiqadi, taxmin qilinmaydi. */}
+      <details className="rounded-xl bg-gray-50 p-3">
+        <summary className="cursor-pointer text-sm font-medium text-gray-700">
+          PDF / Word / TXT test qanday yozilishi kerak?
+        </summary>
+        <div className="mt-2 space-y-1 text-xs text-gray-500">
+          <p>
+            Har savol raqam bilan boshlanadi: <code>1. Savol matni</code>, keyingi
+            qatorlarda <code>A) …</code>, <code>B) …</code> variantlar.
+          </p>
+          <p>
+            To'g'ri javob: hujjat oxirida <code>Javoblar</code> sarlavhasi ostida{" "}
+            <code>1-B 2-A …</code>, yoki savol ostida <code>Javob: B</code>, yoki
+            variant oldida yulduzcha <code>B) *Toshkent</code>.
+          </p>
+          <p>
+            Qiyinlik (ixtiyoriy) savol oxirida: <code>OSON</code>,{" "}
+            <code>O'RTA</code>, <code>QIYIN</code>, <code>MURAKKAB</code>.
+          </p>
+          <p>Skaner qilingan (rasm) PDF o'qilmaydi — matnli fayl kerak.</p>
         </div>
       </details>
 
