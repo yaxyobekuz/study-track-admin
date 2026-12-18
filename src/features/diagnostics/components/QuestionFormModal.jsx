@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 // Icons
-import { Plus, Trash2, Check } from "lucide-react";
+import { Plus, Trash2, Check, ArrowUp, ArrowDown } from "lucide-react";
 
 // Components
 import ResponsiveModal from "@/shared/components/ui/ResponsiveModal";
@@ -35,12 +35,15 @@ import {
   LEVEL_LABELS,
   QUESTION_TYPES,
   typeNeedsOptions,
+  isSequenceType,
 } from "../data/diagnostics.data";
 
 // Utils
 import { cn } from "@/shared/utils/cn";
+import MathText from "@/shared/components/ui/MathText";
+import { hasMath } from "@/shared/utils/mathText";
 
-const EMPTY_OPTION = { text: "", isCorrect: false };
+const EMPTY_OPTION = { text: "", isCorrect: false, matchText: "" };
 
 /** Mavjud savolni forma holatiga aylantiradi. */
 const fromQuestion = (question) => ({
@@ -59,6 +62,7 @@ const fromQuestion = (question) => ({
     ? question.options.map((o) => ({
         text: o.text ?? "",
         isCorrect: Boolean(o.isCorrect),
+        matchText: o.matchText ?? "",
       }))
     : [{ ...EMPTY_OPTION }, { ...EMPTY_OPTION }],
   acceptedAnswers: (question.acceptedAnswers || []).length
@@ -137,6 +141,8 @@ const Content = ({ close, isLoading, setIsLoading, question }) => {
 
   const setField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
   const needsOptions = typeNeedsOptions(form.type);
+  const isSequence = isSequenceType(form.type);
+  const isMatch = form.type === "match";
   const isShort = form.type === "short";
 
   const setOption = (index, patch) =>
@@ -170,6 +176,15 @@ const Content = ({ close, isLoading, setIsLoading, question }) => {
       options: [...prev.options, { ...EMPTY_OPTION }],
     }));
 
+  /** Tartiblashda elementlar AYNAN TO'G'RI TARTIBDA kiritiladi. */
+  const moveOption = (from, to) =>
+    setForm((prev) => {
+      if (to < 0 || to >= prev.options.length) return prev;
+      const options = prev.options.slice();
+      [options[from], options[to]] = [options[to], options[from]];
+      return { ...prev, options };
+    });
+
   const removeOption = (index) =>
     setForm((prev) => ({
       ...prev,
@@ -180,7 +195,13 @@ const Content = ({ close, isLoading, setIsLoading, question }) => {
     if (!form.text.trim()) return "Savol matnini kiriting";
     if (!form.subjectId) return "Fanni tanlang";
 
-    if (needsOptions) {
+    if (isSequence) {
+      const filled = form.options.filter((o) => o.text.trim());
+      if (filled.length < 2) return "Kamida 2 ta element kiriting";
+      if (isMatch && filled.some((o) => !o.matchText.trim())) {
+        return "Har bir juftning ikkala tomonini to'ldiring";
+      }
+    } else if (needsOptions) {
       const filled = form.options.filter((o) => o.text.trim());
       if (filled.length < 2) return "Kamida 2 ta variant kiriting";
       if (!filled.some((o) => o.isCorrect)) {
@@ -225,7 +246,15 @@ const Content = ({ close, isLoading, setIsLoading, question }) => {
         needsOptions
           ? form.options
               .filter((o) => o.text.trim())
-              .map((o) => ({ text: o.text.trim(), isCorrect: o.isCorrect }))
+              .map((o) =>
+                isSequence
+                  ? {
+                      text: o.text.trim(),
+                      isCorrect: false,
+                      ...(isMatch ? { matchText: o.matchText.trim() } : {}),
+                    }
+                  : { text: o.text.trim(), isCorrect: o.isCorrect },
+              )
           : [],
       ),
     );
@@ -262,6 +291,16 @@ const Content = ({ close, isLoading, setIsLoading, question }) => {
         inputClassName="min-h-24"
         onChange={(e) => setField("text", e.target.value)}
       />
+
+      {/* ⚠️ FORMULA KO'RINISHI: o'quvchiga "3/4" kasr, "$x^2+1=0$" esa
+          formula bo'lib chiqadi — muallif saqlashdan oldin aynan shuni
+          ko'rishi kerak. Formulasiz matnda blok umuman chiqmaydi. */}
+      {hasMath(form.text) && (
+        <div className="-mt-1.5 rounded-xl bg-gray-50 p-3 text-sm text-gray-900">
+          <p className="mb-1 text-xs text-gray-400">O'quvchi shunday ko'radi:</p>
+          <MathText text={form.text} className="whitespace-pre-wrap" />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-3.5 xs:grid-cols-2">
         <SelectField
@@ -362,34 +401,82 @@ const Content = ({ close, isLoading, setIsLoading, question }) => {
           <p className="text-sm font-medium text-gray-700">
             Variantlar
             <span className="ml-1 font-normal text-gray-400">
-              {form.type === "multiple"
-                ? "(bir nechta to'g'ri javob bo'lishi mumkin)"
-                : "(bitta to'g'ri javob)"}
+              {isMatch
+                ? "(chap va o'ng — to'g'ri juftlar; o'quvchiga aralashtirib beriladi)"
+                : form.type === "order"
+                  ? "(to'g'ri tartibda kiriting; o'quvchiga aralashtirib beriladi)"
+                  : form.type === "multiple"
+                    ? "(bir nechta to'g'ri javob bo'lishi mumkin)"
+                    : "(bitta to'g'ri javob)"}
             </span>
           </p>
 
           {form.options.map((option, index) => (
             <div key={index} className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => markCorrect(index)}
-                title="To'g'ri javob deb belgilash"
-                className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors",
-                  option.isCorrect
-                    ? "border-emerald-500 bg-emerald-500 text-white"
-                    : "border-gray-200 bg-white text-gray-300 hover:border-emerald-300",
-                )}
-              >
-                <Check className="size-4" strokeWidth={2.5} />
-              </button>
+              {isSequence ? (
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-sm font-semibold text-gray-500">
+                  {index + 1}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => markCorrect(index)}
+                  title="To'g'ri javob deb belgilash"
+                  className={cn(
+                    "flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors",
+                    option.isCorrect
+                      ? "border-emerald-500 bg-emerald-500 text-white"
+                      : "border-gray-200 bg-white text-gray-300 hover:border-emerald-300",
+                  )}
+                >
+                  <Check className="size-4" strokeWidth={2.5} />
+                </button>
+              )}
 
               <input
                 value={option.text}
-                placeholder={`${String.fromCharCode(65 + index)} variant`}
+                placeholder={
+                  isMatch
+                    ? "Chap tomon"
+                    : isSequence
+                      ? `${index + 1}-element`
+                      : `${String.fromCharCode(65 + index)} variant`
+                }
                 onChange={(e) => setOption(index, { text: e.target.value })}
                 className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-primary"
               />
+
+              {isMatch && (
+                <input
+                  value={option.matchText}
+                  placeholder="O'ng tomon (jufti)"
+                  onChange={(e) => setOption(index, { matchText: e.target.value })}
+                  className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-primary"
+                />
+              )}
+
+              {form.type === "order" && (
+                <span className="flex shrink-0 gap-0.5">
+                  <button
+                    type="button"
+                    title="Yuqoriga"
+                    disabled={index === 0}
+                    onClick={() => moveOption(index, index - 1)}
+                    className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                  >
+                    <ArrowUp className="size-4" strokeWidth={1.5} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Pastga"
+                    disabled={index === form.options.length - 1}
+                    onClick={() => moveOption(index, index + 1)}
+                    className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                  >
+                    <ArrowDown className="size-4" strokeWidth={1.5} />
+                  </button>
+                </span>
+              )}
 
               {form.options.length > 2 && (
                 <button
@@ -411,7 +498,7 @@ const Content = ({ close, isLoading, setIsLoading, question }) => {
               className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
             >
               <Plus className="size-4" strokeWidth={1.5} />
-              Variant qo'shish
+              {isMatch ? "Juft qo'shish" : isSequence ? "Element qo'shish" : "Variant qo'shish"}
             </button>
           )}
         </div>

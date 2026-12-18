@@ -137,6 +137,9 @@ export const QUESTION_TYPES = [
   { value: "gap", label: "Bo'sh joyni to'ldirish", needsOptions: true },
   { value: "short", label: "Qisqa javob", needsOptions: false },
   { value: "essay", label: "Insho", needsOptions: false },
+  // Javob — juftlar / tartib, "to'g'ri variant" belgisi yo'q.
+  { value: "match", label: "Moslashtirish", needsOptions: true, sequence: true },
+  { value: "order", label: "Tartiblash", needsOptions: true, sequence: true },
 ];
 
 export const TYPE_LABELS = Object.fromEntries(
@@ -145,6 +148,10 @@ export const TYPE_LABELS = Object.fromEntries(
 
 export const typeNeedsOptions = (type) =>
   QUESTION_TYPES.find((t) => t.value === type)?.needsOptions ?? false;
+
+/** Moslashtirish / tartiblash — javob tartib yoki juftlar. */
+export const isSequenceType = (type) =>
+  QUESTION_TYPES.find((t) => t.value === type)?.sequence ?? false;
 
 // ── SAVOL HOLATI ─────────────────────────────
 

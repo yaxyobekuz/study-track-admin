@@ -78,6 +78,8 @@ import {
 
 // Utils
 import { cn } from "@/shared/utils/cn";
+import MathText from "@/shared/components/ui/MathText";
+import SequenceKey from "../components/SequenceKey";
 
 /**
  * SAVOLLAR BAZASI.
@@ -588,7 +590,7 @@ const QuestionsPage = () => {
                     />
                     <span className="min-w-0">
                       <span className="line-clamp-2 block text-gray-900">
-                        {question.text}
+                        <MathText text={question.text} />
                       </span>
                       <span className="mt-0.5 block text-xs text-gray-400">
                         {TYPE_LABELS[question.type] || question.type}
@@ -847,7 +849,9 @@ const QuestionDetail = ({ question }) => {
         </div>
       )}
 
-      {options.length > 0 ? (
+      {question.type === "match" || question.type === "order" ? (
+        <SequenceKey type={question.type} options={options} />
+      ) : options.length > 0 ? (
         <div className="grid gap-2 lg:grid-cols-2">
           {options.map((option, i) => (
             <div
@@ -869,7 +873,7 @@ const QuestionDetail = ({ question }) => {
               >
                 {LETTERS[i]}
               </span>
-              <span className="min-w-0 flex-1 break-words">{option.text}</span>
+              <MathText text={option.text} className="min-w-0 flex-1 break-words" />
               {option.isCorrect && (
                 <CheckCircle2
                   className="size-4 shrink-0 text-emerald-600"
