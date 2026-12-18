@@ -39,6 +39,8 @@ import {
 
 // Utils
 import { cn } from "@/shared/utils/cn";
+import MathText from "@/shared/components/ui/MathText";
+import { hasMath } from "@/shared/utils/mathText";
 
 const EMPTY_OPTION = { text: "", isCorrect: false };
 
@@ -262,6 +264,16 @@ const Content = ({ close, isLoading, setIsLoading, question }) => {
         inputClassName="min-h-24"
         onChange={(e) => setField("text", e.target.value)}
       />
+
+      {/* ⚠️ FORMULA KO'RINISHI: o'quvchiga "3/4" kasr, "$x^2+1=0$" esa
+          formula bo'lib chiqadi — muallif saqlashdan oldin aynan shuni
+          ko'rishi kerak. Formulasiz matnda blok umuman chiqmaydi. */}
+      {hasMath(form.text) && (
+        <div className="-mt-1.5 rounded-xl bg-gray-50 p-3 text-sm text-gray-900">
+          <p className="mb-1 text-xs text-gray-400">O'quvchi shunday ko'radi:</p>
+          <MathText text={form.text} className="whitespace-pre-wrap" />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-3.5 xs:grid-cols-2">
         <SelectField

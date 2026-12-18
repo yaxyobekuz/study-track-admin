@@ -64,6 +64,7 @@ import {
 
 // Utils
 import { cn } from "@/shared/utils/cn";
+import MathText from "@/shared/components/ui/MathText";
 import { downloadBlob } from "@/shared/utils/download.utils";
 import { formatDateTimeUz, formatDurationShortUz } from "@/shared/utils/date.utils";
 
@@ -665,7 +666,7 @@ const QuestionRow = ({ question, index, attemptId, showAnswers }) => {
 
         <span className="min-w-0 flex-1">
           <span className="block text-sm text-gray-900">
-            {index + 1}. {question.text}
+            {index + 1}. <MathText text={question.text} />
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-400">
             {question.topicName && <span>{question.topicName}</span>}
@@ -716,7 +717,7 @@ const QuestionRow = ({ question, index, attemptId, showAnswers }) => {
                         Sizning javobingiz
                       </Badge>
                     )}
-                    <span className="min-w-0 flex-1">{option.text}</span>
+                    <MathText text={option.text} className="min-w-0 flex-1" />
                     {showAnswers && isCorrect && (
                       <Check className="size-4 shrink-0" strokeWidth={2} />
                     )}
