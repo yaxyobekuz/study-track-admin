@@ -119,6 +119,12 @@ export const navItems = [
         title: "Amallar tarixi",
         url: "/ai-assistant/actions",
       },
+      {
+        // Barcha AI so'rovlari (diagnostika, tahlillar, yordamchi) — token va
+        // taxminiy narx. Ega uchun: server ham `requirePrimaryOwner`.
+        title: "Xarajat",
+        url: "/ai-usage",
+      },
     ],
   },
   {

@@ -1385,6 +1385,8 @@ const ROUTE_PERMISSIONS = [
   // hech kimning `permissions` ro'yxatiga tushmaydi, ya'ni bo'lim faqat
   // egaga ochiq. Server ham faqat `role === "owner"` ni o'tkazadi.
   { prefix: "/ai-assistant", key: "aiAssistant" },
+  // AI xarajati — AYNI berilmaydigan kalit: faqat ega.
+  { prefix: "/ai-usage", key: "aiAssistant" },
 ];
 
 /**

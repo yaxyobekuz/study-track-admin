@@ -28,6 +28,7 @@ import BranchTransfersPage from "@/features/branchTransfers/pages/BranchTransfer
 // Pages - AI yordamchi (faqat tizim egasi)
 import AiAssistantPage from "@/features/aiAssistant/pages/AiAssistantPage";
 import AiActionsPage from "@/features/aiAssistant/pages/AiActionsPage";
+import AiUsagePage from "@/features/aiUsage/pages/AiUsagePage";
 
 // Pages - Roles
 import RolesPage from "@/features/roles/pages/RolesPage";
@@ -444,6 +445,8 @@ const Routes = () => {
               suhbat birinchi javobda `/ai-assistant/<id>` ga o'tganda sahifa
               qayta o'rnatilmasin (yozilayotgan javob oqimi yo'qolardi). */}
           <Route path="/ai-assistant/actions" element={<AiActionsPage />} />
+          {/* AI XARAJATI — faqat tizim egasi (yordamchi bilan AYNI kalit). */}
+          <Route path="/ai-usage" element={<AiUsagePage />} />
           <Route path="/ai-assistant/:conversationId?" element={<AiAssistantPage />} />
 
           {/* Roles */}
