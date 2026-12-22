@@ -1,4 +1,5 @@
 // Components
+import { Link } from "react-router-dom";
 import Card from "@/shared/components/ui/Card";
 import LanguageBadge from "@/shared/components/ui/LanguageBadge";
 
@@ -74,6 +75,8 @@ const StudentPlanCard = ({
           </button>
         )}
       </div>
+
+      <InheritedNotice plan={plan} students={ready} />
 
       {stale && (
         <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-amber-100 p-2.5 text-xs text-amber-900">
@@ -229,3 +232,51 @@ const StudentRow = ({ row, isExcluded, onToggle }) => {
 };
 
 export default StudentPlanCard;
+
+/**
+ * SHAXSIY O'RNI BELGILANMAGAN O'QUVCHILAR.
+ *
+ * Tizim bolaning "nechanchi mavzudan nechanchi mavzugacha" o'qiganini
+ * shaxsiy mavzu rejasidan biladi. Reja yo'q bola guruh bilan birga ketgan
+ * deb olinadi (sinfning oralig'i) — bu jim qolmasligi kerak: admin aynan
+ * shu yerdan rejani belgilash sahifasiga o'tadi.
+ */
+const InheritedNotice = ({ plan, students }) => {
+  const inherited = students.filter((row) => row.inherited);
+  if (!inherited.length) return null;
+
+  const classId = plan.class?.id;
+  const subjects = [];
+  const seen = new Set();
+  for (const scope of students[0]?.rows ?? []) {
+    if (!scope.subjectId || seen.has(scope.subjectId)) continue;
+    seen.add(scope.subjectId);
+    subjects.push(scope);
+  }
+
+  return (
+    <div className="mt-3 flex items-start gap-1.5 rounded-lg bg-sky-50 p-2.5 text-xs text-sky-900">
+      <Info className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.5} />
+      <div>
+        <p>
+          <b>{inherited.length} ta o'quvchining</b> shaxsiy mavzu o'rni belgilanmagan — ular
+          guruh bilan birga, sinfning oralig'idan test oladi. Kim qaysi mavzudan qaysi
+          mavzugacha o'qiganini belgilang:
+        </p>
+        {classId && (
+          <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+            {subjects.map((scope) => (
+              <Link
+                key={scope.subjectId}
+                to={`/subjects/${scope.subjectId}/topics/${classId}`}
+                className="font-medium text-sky-700 underline hover:text-sky-900"
+              >
+                {scope.subjectName} — o'quvchilar mavzulari
+              </Link>
+            ))}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};

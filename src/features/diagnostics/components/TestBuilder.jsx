@@ -134,11 +134,12 @@ const TestBuilder = ({ classes = [], onBuild, isPending, onCancel }) => {
   /**
    * HAR O'QUVCHIGA O'Z SAVOLLARI.
    *
-   * ⚠️ SUKUT — O'CHIQ: avvalgi xatti-harakat saqlanadi. Yoqilganda
-   * qamrov har bolaning shaxsiy mavzu o'rnidan olinadi va kimga test
-   * tushmagani ham ro'yxatda ko'rinadi.
+   * ⚠️ SUKUT — YOQIQ (2026-12-22): qamrov har bolaning shaxsiy mavzu
+   * o'rnidan olinadi ("nechanchi mavzudan nechanchi mavzugacha"). Ilgari
+   * sukut o'chiq edi va butun guruh sinfning raqami bo'yicha bitta to'plam
+   * olardi — 100 ta mavzu o'qigan ham, 150 ta o'qigan ham AYNI test.
    */
-  const [perStudent, setPerStudent] = useState(false);
+  const [perStudent, setPerStudent] = useState(true);
   /**
    * TESTGA KIRMAYDIGAN O'QUVCHILAR.
    *
