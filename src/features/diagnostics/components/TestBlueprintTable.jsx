@@ -52,6 +52,7 @@ const TestBlueprintTable = ({
   planByIndex = null,
   errors = null,
   disabled = false,
+  canUseAi = true,
   onChange,
   onRemove,
   onAdd,
@@ -75,6 +76,7 @@ const TestBlueprintTable = ({
           plan={planByIndex?.get(index) ?? null}
           error={errors?.get(index) ?? null}
           disabled={disabled}
+          canUseAi={canUseAi}
           canRemove={rows.length > 1}
           onChange={(patch) => onChange(index, patch)}
           onRemove={() => onRemove(index)}
@@ -104,6 +106,7 @@ const SubjectCard = ({
   plan,
   error,
   disabled,
+  canUseAi,
   canRemove,
   onChange,
   onRemove,
@@ -167,7 +170,12 @@ const SubjectCard = ({
               onChange={(e) => onChange({ source: e.target.value })}
               className={selectClass}
             >
-              {BLUEPRINT_SOURCES.map((item) => (
+              {/* ⚠️ AI — ALOHIDA RUXSAT (`diagnostics.ai`): ruxsatsiz odam
+                  uni tanlab, oxirida "Testni yaratish"da 403 olardi. Allaqachon
+                  tanlangan bo'lsa ko'rinib turadi (yashirin qiymat bo'lmasin). */}
+              {BLUEPRINT_SOURCES.filter(
+                (item) => item.value !== "ai" || canUseAi || row.source === "ai",
+              ).map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>

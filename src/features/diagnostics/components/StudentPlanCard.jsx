@@ -30,6 +30,8 @@ const StudentPlanCard = ({
   excluded = [],
   onToggleStudent,
   onToggleAll,
+  canOpenTopics = false,
+  onOpenTopics,
 }) => {
   if (!plan) return null;
 
@@ -76,7 +78,12 @@ const StudentPlanCard = ({
         )}
       </div>
 
-      <InheritedNotice plan={plan} students={ready} />
+      <InheritedNotice
+        plan={plan}
+        students={ready}
+        canOpenTopics={canOpenTopics}
+        onOpenTopics={onOpenTopics}
+      />
 
       {stale && (
         <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-amber-100 p-2.5 text-xs text-amber-900">
@@ -192,7 +199,7 @@ const StudentRow = ({ row, isExcluded, onToggle }) => {
             />
           )}
           <span className="truncate">{name}</span>
-          {!failed && row.inherited && (
+          {!failed && row.rows?.some((scope) => scope.topicMode && scope.inherited) && (
             <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600">
               Guruh bilan
             </span>
@@ -241,41 +248,52 @@ export default StudentPlanCard;
  * deb olinadi (sinfning oralig'i) — bu jim qolmasligi kerak: admin aynan
  * shu yerdan rejani belgilash sahifasiga o'tadi.
  */
-const InheritedNotice = ({ plan, students }) => {
-  const inherited = students.filter((row) => row.inherited);
-  if (!inherited.length) return null;
+const InheritedNotice = ({ plan, students, canOpenTopics, onOpenTopics }) => {
+  // ⚠️ FAN KESIMIDA: bolaning bitta fanda shaxsiy rejasi bo'lsa ham,
+  // boshqa fanda u guruh bilan ketayotgan bo'lishi mumkin — o'quvchi
+  // darajasidagi `inherited` bayrog'i buni yashirardi.
+  const bySubject = new Map();
+  for (const row of students) {
+    for (const scope of row.rows ?? []) {
+      if (!scope.topicMode || !scope.inherited || !scope.subjectId) continue;
+      if (!bySubject.has(scope.subjectId)) {
+        bySubject.set(scope.subjectId, { name: scope.subjectName, count: 0 });
+      }
+      bySubject.get(scope.subjectId).count += 1;
+    }
+  }
+  if (!bySubject.size) return null;
 
   const classId = plan.class?.id;
-  const subjects = [];
-  const seen = new Set();
-  for (const scope of students[0]?.rows ?? []) {
-    if (!scope.subjectId || seen.has(scope.subjectId)) continue;
-    seen.add(scope.subjectId);
-    subjects.push(scope);
-  }
 
   return (
     <div className="mt-3 flex items-start gap-1.5 rounded-lg bg-sky-50 p-2.5 text-xs text-sky-900">
       <Info className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.5} />
-      <div>
+      <div className="min-w-0">
         <p>
-          <b>{inherited.length} ta o'quvchining</b> shaxsiy mavzu o'rni belgilanmagan — ular
-          guruh bilan birga, sinfning oralig'idan test oladi. Kim qaysi mavzudan qaysi
-          mavzugacha o'qiganini belgilang:
+          Shaxsiy mavzu o'rni belgilanmagan o'quvchilar guruh bilan birga — sinfning
+          oralig'idan test oladi. Kim qaysi mavzudan qaysi mavzugacha o'qiganini belgilang:
         </p>
-        {classId && (
-          <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-            {subjects.map((scope) => (
+        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+          {[...bySubject].map(([subjectId, item]) =>
+            classId && canOpenTopics ? (
               <Link
-                key={scope.subjectId}
-                to={`/subjects/${scope.subjectId}/topics/${classId}`}
+                key={subjectId}
+                to={`/subjects/${subjectId}/topics/${classId}`}
+                target="_blank"
+                rel="noopener"
+                onClick={onOpenTopics}
                 className="font-medium text-sky-700 underline hover:text-sky-900"
               >
-                {scope.subjectName} — o'quvchilar mavzulari
+                {item.name} — {item.count} ta o'quvchi
               </Link>
-            ))}
-          </p>
-        )}
+            ) : (
+              <span key={subjectId} className="font-medium">
+                {item.name} — {item.count} ta o'quvchi
+              </span>
+            ),
+          )}
+        </p>
       </div>
     </div>
   );

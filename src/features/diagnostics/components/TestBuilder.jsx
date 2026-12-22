@@ -14,6 +14,7 @@ import Card from "@/shared/components/ui/Card";
 import Button from "@/shared/components/ui/button/Button";
 import Input from "@/shared/components/ui/input/Input";
 import TestBlueprintTable from "./TestBlueprintTable";
+import usePermissions from "@/shared/hooks/usePermissions";
 import { planState, rowTotal } from "../helpers/blueprint.helpers";
 import TestPlanCard from "./TestPlanCard";
 import StudentPlanCard from "./StudentPlanCard";
@@ -140,6 +141,8 @@ const TestBuilder = ({ classes = [], onBuild, isPending, onCancel }) => {
    * olardi — 100 ta mavzu o'qigan ham, 150 ta o'qigan ham AYNI test.
    */
   const [perStudent, setPerStudent] = useState(true);
+  const { can } = usePermissions();
+
   /**
    * TESTGA KIRMAYDIGAN O'QUVCHILAR.
    *
@@ -180,6 +183,23 @@ const TestBuilder = ({ classes = [], onBuild, isPending, onCancel }) => {
   /** Reja AYNAN QAYSI TAQSIMOT uchun olingani — eskirganini bilish uchun. */
   const [planKey, setPlanKey] = useState(null);
 
+  /**
+   * O'QUVCHILAR MAVZULARI BOSHQA OYNADA OCHILGAN — qaytganda natija eskirgan.
+   * Rejani u yerda o'zgartirish formani o'zgartirmaydi (`currentKey` bir xil),
+   * lekin har bolaning oralig'i o'zgaradi: eski yashil natija bilan test
+   * yaratilmasin.
+   */
+  const topicsOpenedRef = useRef(false);
+  useEffect(() => {
+    const onFocus = () => {
+      if (!topicsOpenedRef.current) return;
+      topicsOpenedRef.current = false;
+      setPlanKey(null);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+
 
   /**
    * ⚠️ TAQSIMOT O'ZGARSA REJA ESKIRADI. Usiz admin "Tekshirish" ni
@@ -192,14 +212,8 @@ const TestBuilder = ({ classes = [], onBuild, isPending, onCancel }) => {
   );
   const stale = Boolean(plan) && planKey !== currentKey;
 
-  const total = useMemo(
-    () =>
-      rows.reduce(
-        (sum, r) => sum + (+r.easy || 0) + (+r.medium || 0) + (+r.hard || 0),
-        0,
-      ),
-    [rows],
-  );
+  // Reading/writing ham sanaladi — faqat reading'li qator ham to'liq test.
+  const total = useMemo(() => rows.reduce((sum, r) => sum + rowTotal(r), 0), [rows]);
 
   const klass = classes.find((c) => c.id === classId) || null;
 
@@ -224,6 +238,8 @@ const TestBuilder = ({ classes = [], onBuild, isPending, onCancel }) => {
 
   const selectClass = (id) => {
     setClassId(id);
+    // Boshqa sinf — boshqa o'quvchilar: eski "chiqarilganlar" ma'nosiz.
+    setExcluded([]);
     // Sinf tanlangach birinchi fan qatori O'ZI ochiladi — keyingi qadam
     // bo'sh "Fan qo'shilmagan" yozuvi bilan kutib turmaydi.
     if (id && rows.length === 0) setRows([emptyRow()]);
@@ -259,7 +275,16 @@ const TestBuilder = ({ classes = [], onBuild, isPending, onCancel }) => {
 
   const planByIndex = useMemo(() => {
     if (!plan?.rows) return null;
-    return new Map(plan.rows.map((row) => [row.index, row]));
+    // ⚠️ ASL QATOR RAQAMI BO'YICHA: server reading/writing'ni alohida
+    // qatorlarga yoyadi va `index` siljiydi — natija boshqa fanning
+    // qatoriga yopishib qolardi. Bir asl qatordan bir nechta bo'lsa,
+    // birinchisi (asosiy savollar) ko'rsatiladi.
+    const map = new Map();
+    for (const row of plan.rows) {
+      const key = row.inputIndex ?? row.index;
+      if (!map.has(key)) map.set(key, row);
+    }
+    return map;
   }, [plan]);
 
   /** Serverga bormasdan oldin ushlanadigan xatolar. */
@@ -287,8 +312,11 @@ const TestBuilder = ({ classes = [], onBuild, isPending, onCancel }) => {
       onSuccess: (data) => {
         setPlan(data);
         setPlanKey(currentKey);
-        // Tekshiruv yangi ro'yxat beradi — eski "chiqarilganlar" ma'nosiz
-        setExcluded([]);
+        // ⚠️ Chiqarilganlar SAQLANADI (faqat yangi ro'yxatda yo'qlari
+        // tushadi): ilgari qayta tekshiruv ularni jimgina qaytarardi va
+        // test hammaga yaratilardi. Sinf o'zgarganda ro'yxat baribir yangi.
+        const ids = new Set((data.students ?? []).map((row) => row.student?.id));
+        setExcluded((prev) => prev.filter((id) => ids.has(id)));
         if (!data.canBuild) {
           toast.warning("Taqsimotda tuzatilishi kerak joylar bor");
         }
@@ -344,7 +372,7 @@ const TestBuilder = ({ classes = [], onBuild, isPending, onCancel }) => {
     setForm({ title: "", date: "", durationMin: 45, mode: "timed", description: "" });
     setPlan(null);
     setPlanKey(null);
-    setPerStudent(false);
+    setPerStudent(true);
     setExcluded([]);
     setTitleTouched(false);
     setDurationTouched(false);
@@ -475,6 +503,7 @@ const TestBuilder = ({ classes = [], onBuild, isPending, onCancel }) => {
             rows={rows}
             subjects={subjects}
             planByIndex={planByIndex}
+            canUseAi={can("diagnostics.ai")}
             errors={errors}
             disabled={isPending || !hasClass}
             onChange={setRow}
@@ -571,6 +600,10 @@ const TestBuilder = ({ classes = [], onBuild, isPending, onCancel }) => {
           <StudentPlanCard
             plan={plan}
             stale={stale}
+            canOpenTopics={can("topics.view")}
+            onOpenTopics={() => {
+              topicsOpenedRef.current = true;
+            }}
             excluded={excluded}
             onToggleStudent={(studentId) =>
               setExcluded((prev) =>
@@ -618,7 +651,10 @@ const TestBuilder = ({ classes = [], onBuild, isPending, onCancel }) => {
                 : stale
                   ? "Taqsimot o'zgardi — qaytadan tekshiring"
                   : perStudent && readyStudents === 0
-                    ? "Birorta o'quvchi belgilanmagan"
+                    ? (plan?.students ?? []).some((row) => row.status === "ready")
+                      ? "Birorta o'quvchi belgilanmagan"
+                      : (plan?.students ?? []).find((row) => row.reason)?.reason ||
+                        "Birorta o'quvchiga test tushmaydi"
                     : !perStudent && planState(plan) === "blocked"
                       ? "Bankda mos savol yo'q — tekshiruv natijasidagi takliflarni ko'ring"
                       : !perStudent && planState(plan) === "partial"
